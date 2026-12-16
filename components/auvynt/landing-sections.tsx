@@ -4,7 +4,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -770,19 +770,25 @@ export function LandingPageClient() {
                         </span>
                       </div>
                       <ul className="space-y-2">
-                        {previewChat.map((msg) => (
-                          <li
-                            key={msg.id}
-                            className="flex items-center gap-2 text-xs"
-                          >
-                            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-[10px] font-semibold text-white">
-                              {msg.user}
-                            </span>
-                            <span className="rounded-lg bg-white/8 px-2.5 py-1.5 text-white/90">
-                              {msg.text}
-                            </span>
-                          </li>
-                        ))}
+                        <AnimatePresence initial={false}>
+                          {previewChat.map((msg) => (
+                            <motion.li
+                              key={msg.id}
+                              initial={{ opacity: 0, y: 6 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="flex items-center gap-2 text-xs"
+                            >
+                              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-[10px] font-semibold text-white">
+                                {msg.user}
+                              </span>
+                              <span className="rounded-lg bg-white/8 px-2.5 py-1.5 text-white/90">
+                                {msg.text}
+                              </span>
+                            </motion.li>
+                          ))}
+                        </AnimatePresence>
                       </ul>
                     </div>
 
@@ -839,18 +845,27 @@ export function LandingPageClient() {
               </h2>
 
               <p className="max-w-[40ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Host online watch parties with friends, enjoy seamless voice,
-                video and text chat, and even stream from your local device.
+                Host online watch parties and live co-op games with friends,
+                enjoy voice, video, public &amp; private chat, and delegate
+                playback controls anytime.
               </p>
 
-              <Button
-                variant="outline"
-                render={<Link href="/ecinema" />}
-                className="h-10 rounded-full border-border bg-background px-5 text-sm font-medium text-foreground shadow-none hover:bg-muted"
-              >
-                Learn More
-                <ArrowRight className="size-3.5" aria-hidden="true" />
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  render={<Link href="/ecinema" />}
+                  className="h-10 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/90"
+                >
+                  Enter eCinema Room
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Button>
+                <Button
+                  variant="outline"
+                  render={<Link href="/account#ecinema-audio" />}
+                  className="h-10 rounded-full border-border bg-background px-5 text-sm font-medium text-foreground shadow-none hover:bg-muted"
+                >
+                  Audio Settings
+                </Button>
+              </div>
             </div>
           </motion.div>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useState } from "react";
+import { motion } from "motion/react";
 import { CheckCircle2, Gift, Mail, Send, Sparkles } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
@@ -130,9 +131,18 @@ export default function GiftingPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {visibleGifts.map((gift) => (
-              <article
+            {visibleGifts.map((gift, idx) => (
+              <motion.article
                 key={gift.id}
+                layout
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.25,
+                  delay: idx * 0.04,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                whileHover={{ y: -2 }}
                 className="flex flex-col justify-between rounded-2xl border border-border bg-background p-6 transition-colors hover:border-foreground/30"
               >
                 <div>
@@ -170,7 +180,7 @@ export default function GiftingPage() {
                     Personalize &amp; Send
                   </Button>
                 </div>
-              </article>
+              </motion.article>
             ))}
           </div>
         </TabsContent>

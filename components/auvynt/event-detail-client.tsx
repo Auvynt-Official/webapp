@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { motion } from "motion/react";
 import {
   ArrowLeft,
   Calendar,
@@ -160,9 +161,11 @@ export function EventDetailClient({ slug }: { slug: string }) {
                 </span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${capacityPct}%` }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                   className="h-full rounded-full bg-[#63dc38]"
-                  style={{ width: `${capacityPct}%` }}
                 />
               </div>
             </div>

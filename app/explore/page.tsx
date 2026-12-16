@@ -4,6 +4,7 @@ import React, { Suspense, useId, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { Calendar, MapPin, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
@@ -222,13 +223,20 @@ function ExploreContent() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((ev) => {
-              const isRsvped = registeredEventIds.includes(ev.id);
-              return (
-                <article
-                  key={ev.id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-background transition-colors hover:border-foreground/30"
-                >
+            <AnimatePresence mode="popLayout">
+              {filtered.map((ev) => {
+                const isRsvped = registeredEventIds.includes(ev.id);
+                return (
+                  <motion.article
+                    key={ev.id}
+                    layout
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    whileHover={{ y: -2 }}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-background transition-colors hover:border-foreground/30"
+                  >
                   <Link
                     href={`/events/${ev.slug}`}
                     className="relative aspect-video w-full overflow-hidden bg-[#0d0f0d]"
@@ -307,9 +315,10 @@ function ExploreContent() {
                       </div>
                     </div>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
+            </AnimatePresence>
           </div>
         )}
       </div>

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import { Bell, Calendar, CheckCheck, Gift, Play, User } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
@@ -54,18 +55,23 @@ export default function NotificationsPage() {
       </div>
 
       <ul className="mt-8 space-y-3">
-        {notifications.map((item) => {
-          const Icon = iconFor(item.category);
-          return (
-            <li
-              key={item.id}
-              className={cn(
-                "flex flex-col justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center",
-                item.read
-                  ? "border-border bg-background"
-                  : "border-[var(--auvynt-green-ink)]/40 bg-[var(--auvynt-surface)]"
-              )}
-            >
+        <AnimatePresence initial={false}>
+          {notifications.map((item) => {
+            const Icon = iconFor(item.category);
+            return (
+              <motion.li
+                key={item.id}
+                layout
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22 }}
+                className={cn(
+                  "flex flex-col justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center",
+                  item.read
+                    ? "border-border bg-background"
+                    : "border-[var(--auvynt-green-ink)]/40 bg-[var(--auvynt-surface)]"
+                )}
+              >
               <div className="flex items-start gap-3.5">
                 <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-background">
                   <Icon className="size-4 text-foreground" aria-hidden="true" />
@@ -115,9 +121,10 @@ export default function NotificationsPage() {
                   </Button>
                 )}
               </div>
-            </li>
+            </motion.li>
           );
         })}
+        </AnimatePresence>
       </ul>
     </PageTransition>
   );

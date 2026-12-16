@@ -9,15 +9,18 @@ import React, {
 } from "react";
 import { MotionConfig } from "motion/react";
 import {
+  AuvyntAudioSettings,
   AuvyntEvent,
   AuvyntNotification,
   AuvyntUser,
+  DEFAULT_AUDIO_SETTINGS,
   DIGITAL_GIFTS,
   GiftTransaction,
   INITIAL_EVENTS,
   INITIAL_NOTIFICATIONS,
   INITIAL_TRANSACTIONS,
   INITIAL_WATCH_ROOMS,
+  RoomContentType,
   UserRole,
   WatchRoom,
 } from "@/lib/auvynt-data";
@@ -29,6 +32,7 @@ interface AuthModalState {
 
 interface PersistedState {
   user: AuvyntUser | null;
+  audioSettings: AuvyntAudioSettings;
   events: AuvyntEvent[];
   registeredEventIds: string[];
   rooms: WatchRoom[];
@@ -47,6 +51,7 @@ interface AuvyntContextValue extends PersistedState {
   signIn: (email: string, name?: string) => void;
   signOut: () => void;
   updateProfile: (patch: Partial<AuvyntUser>) => void;
+  updateAudioSettings: (patch: Partial<AuvyntAudioSettings>) => void;
   switchRole: (role: UserRole) => void;
   toggleRsvp: (eventId: string) => void;
   createEvent: (
@@ -58,11 +63,23 @@ interface AuvyntContextValue extends PersistedState {
   cancelEvent: (eventId: string) => void;
   createRoom: (payload: {
     title: string;
+    contentType: RoomContentType;
+    gameGenre?: string;
     sourceLabel: string;
     access: "Public" | "Invite Link";
   }) => WatchRoom;
   toggleRoomPlay: (roomId: string) => void;
+  seekRoom: (roomId: string, seconds: number) => void;
+  toggleParticipantControl: (roomId: string, participantId: string) => void;
+  toggleParticipantMic: (roomId: string, participantId: string) => void;
+  toggleParticipantCam: (roomId: string, participantId: string) => void;
+  toggleParticipantSpeaking: (roomId: string, participantId: string) => void;
   sendRoomMessage: (roomId: string, text: string) => void;
+  sendPrivateMessage: (
+    roomId: string,
+    participantId: string,
+    text: string
+  ) => void;
   sendGift: (payload: {
     giftId: string;
     recipientName: string;
@@ -74,10 +91,11 @@ interface AuvyntContextValue extends PersistedState {
   markAllNotificationsRead: () => void;
 }
 
-const STORAGE_KEY = "auvynt_state_v2";
+const STORAGE_KEY = "auvynt_state_v3";
 
 const DEFAULT_STATE: PersistedState = {
   user: null,
+  audioSettings: DEFAULT_AUDIO_SETTINGS,
   events: INITIAL_EVENTS,
   registeredEventIds: [],
   rooms: INITIAL_WATCH_ROOMS,
@@ -99,6 +117,9 @@ function readInitialFromStorage(): PersistedState {
       const parsed = JSON.parse(raw);
       currentState = {
         user: parsed.user !== undefined ? parsed.user : DEFAULT_STATE.user,
+        audioSettings: parsed.audioSettings
+          ? { ...DEFAULT_AUDIO_SETTINGS, ...parsed.audioSettings }
+          : DEFAULT_STATE.audioSettings,
         events: Array.isArray(parsed.events)
           ? parsed.events
           : DEFAULT_STATE.events,
@@ -227,6 +248,16 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const updateAudioSettings = useCallback(
+    (patch: Partial<AuvyntAudioSettings>) => {
+      updateStore((prev) => ({
+        ...prev,
+        audioSettings: { ...prev.audioSettings, ...patch },
+      }));
+    },
+    []
+  );
+
   const switchRole = useCallback((role: UserRole) => {
     updateStore((prev) => ({
       ...prev,
@@ -348,14 +379,17 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const createRoom: AuvyntContextValue["createRoom"] = useCallback(
-    ({ title, sourceLabel, access }) => {
-      const hostName = state.user?.name ?? "Guest Host";
-      const initials = state.user?.avatarInitials ?? "GH";
+    ({ title, contentType, gameGenre, sourceLabel, access }) => {
+      const hostName = state.user?.name ?? "You (Host)";
+      const initials = state.user?.avatarInitials ?? "YO";
       const newRoom: WatchRoom = {
         id: `room-${Date.now().toString().slice(-5)}`,
         title,
+        contentType,
+        gameGenre: contentType === "game" ? gameGenre || "Co-op Arcade" : undefined,
+        gameMode: contentType === "game" ? "Live Interactive Session" : undefined,
         hostName,
-        hostHandle: state.user?.handle ?? "@host",
+        hostHandle: state.user?.handle ?? "@you",
         sourceLabel,
         access,
         viewerCount: 1,
@@ -363,18 +397,49 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
         isPlaying: true,
         progressSeconds: 0,
         durationSeconds: 3600,
-        posterImage: "/images/ecinema-scene.jpg",
-        participants: [{ id: "self", name: hostName, initials, role: "Host" }],
+        posterImage:
+          contentType === "game"
+            ? "/images/event-afterglow.jpg"
+            : "/images/ecinema-scene.jpg",
+        participants: [
+          {
+            id: "self",
+            name: hostName,
+            handle: state.user?.handle ?? "@you",
+            initials,
+            role: "Host",
+            canControlPlayback: true,
+            micEnabled: true,
+            camEnabled: true,
+            isSpeaking: false,
+          },
+          {
+            id: "p1",
+            name: "Julian Vance",
+            handle: "@julianv",
+            initials: "JV",
+            role: "Participant",
+            canControlPlayback: false,
+            micEnabled: true,
+            camEnabled: true,
+            isSpeaking: false,
+          },
+        ],
         messages: [
           {
             id: `msg-${Date.now()}`,
+            authorId: "self",
             author: hostName,
-            handle: state.user?.handle ?? "@host",
+            handle: state.user?.handle ?? "@you",
             initials,
-            text: "Room opened. Share the invite link to watch together.",
+            text:
+              contentType === "game"
+                ? "Game room launched. Share the link to invite players and spectators."
+                : "Watch room opened. Share the invite link to watch together.",
             timestamp: "Now",
           },
         ],
+        privateChats: {},
       };
       updateStore((prev) => ({
         ...prev,
@@ -382,7 +447,10 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
         notifications: [
           {
             id: `notif-${Date.now()}`,
-            title: `eCinema Room Created: ${title}`,
+            title:
+              contentType === "game"
+                ? `eCinema Game Room Created: ${title}`
+                : `eCinema Room Created: ${title}`,
             detail: "Share your room link to invite friends.",
             category: "ecinema",
             timeLabel: "Just now",
@@ -406,13 +474,122 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const seekRoom = useCallback((roomId: string, seconds: number) => {
+    updateStore((prev) => ({
+      ...prev,
+      rooms: prev.rooms.map((room) =>
+        room.id === roomId
+          ? {
+              ...room,
+              progressSeconds: Math.max(
+                0,
+                Math.min(room.durationSeconds, seconds)
+              ),
+            }
+          : room
+      ),
+    }));
+  }, []);
+
+  const toggleParticipantControl = useCallback(
+    (roomId: string, participantId: string) => {
+      updateStore((prev) => ({
+        ...prev,
+        rooms: prev.rooms.map((room) =>
+          room.id === roomId
+            ? {
+                ...room,
+                participants: room.participants.map((p) =>
+                  p.id === participantId
+                    ? { ...p, canControlPlayback: !p.canControlPlayback }
+                    : p
+                ),
+              }
+            : room
+        ),
+      }));
+    },
+    []
+  );
+
+  const toggleParticipantMic = useCallback(
+    (roomId: string, participantId: string) => {
+      updateStore((prev) => ({
+        ...prev,
+        rooms: prev.rooms.map((room) =>
+          room.id === roomId
+            ? {
+                ...room,
+                participants: room.participants.map((p) =>
+                  p.id === participantId
+                    ? {
+                        ...p,
+                        micEnabled: !p.micEnabled,
+                        isSpeaking: p.micEnabled ? false : p.isSpeaking,
+                      }
+                    : p
+                ),
+              }
+            : room
+        ),
+      }));
+    },
+    []
+  );
+
+  const toggleParticipantCam = useCallback(
+    (roomId: string, participantId: string) => {
+      updateStore((prev) => ({
+        ...prev,
+        rooms: prev.rooms.map((room) =>
+          room.id === roomId
+            ? {
+                ...room,
+                participants: room.participants.map((p) =>
+                  p.id === participantId
+                    ? { ...p, camEnabled: !p.camEnabled }
+                    : p
+                ),
+              }
+            : room
+        ),
+      }));
+    },
+    []
+  );
+
+  const toggleParticipantSpeaking = useCallback(
+    (roomId: string, participantId: string) => {
+      updateStore((prev) => ({
+        ...prev,
+        rooms: prev.rooms.map((room) =>
+          room.id === roomId
+            ? {
+                ...room,
+                participants: room.participants.map((p) =>
+                  p.id === participantId
+                    ? {
+                        ...p,
+                        micEnabled: !p.isSpeaking ? true : p.micEnabled,
+                        isSpeaking: !p.isSpeaking,
+                      }
+                    : p
+                ),
+              }
+            : room
+        ),
+      }));
+    },
+    []
+  );
+
   const sendRoomMessage = useCallback(
     (roomId: string, text: string) => {
       const clean = text.trim();
       if (!clean) return;
-      const author = state.user?.name ?? "Guest Viewer";
-      const initials = state.user?.avatarInitials ?? "GV";
-      const handle = state.user?.handle ?? "@guest";
+      const author = state.user?.name ?? "You";
+      const initials = state.user?.avatarInitials ?? "YO";
+      const handle = state.user?.handle ?? "@you";
       const time = new Date().toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
@@ -427,6 +604,7 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
                   ...room.messages,
                   {
                     id: `msg-${Date.now()}`,
+                    authorId: "self",
                     author,
                     handle,
                     initials,
@@ -437,6 +615,46 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
               }
             : room
         ),
+      }));
+    },
+    [state.user]
+  );
+
+  const sendPrivateMessage = useCallback(
+    (roomId: string, participantId: string, text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      const author = state.user?.name ?? "You";
+      const initials = state.user?.avatarInitials ?? "YO";
+      const handle = state.user?.handle ?? "@you";
+      const time = new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      updateStore((prev) => ({
+        ...prev,
+        rooms: prev.rooms.map((room) => {
+          if (room.id !== roomId) return room;
+          const existing = room.privateChats[participantId] ?? [];
+          return {
+            ...room,
+            privateChats: {
+              ...room.privateChats,
+              [participantId]: [
+                ...existing,
+                {
+                  id: `pm-${Date.now()}`,
+                  authorId: "self",
+                  author,
+                  handle,
+                  initials,
+                  text: clean,
+                  timestamp: time,
+                },
+              ],
+            },
+          };
+        }),
       }));
     },
     [state.user]
@@ -535,13 +753,20 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
           signIn,
           signOut,
           updateProfile,
+          updateAudioSettings,
           switchRole,
           toggleRsvp,
           createEvent,
           cancelEvent,
           createRoom,
           toggleRoomPlay,
+          seekRoom,
+          toggleParticipantControl,
+          toggleParticipantMic,
+          toggleParticipantCam,
+          toggleParticipantSpeaking,
           sendRoomMessage,
+          sendPrivateMessage,
           sendGift,
           claimGift,
           markNotificationRead,

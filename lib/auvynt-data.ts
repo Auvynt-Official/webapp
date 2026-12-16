@@ -1,5 +1,10 @@
 export type UserRole = "guest" | "user" | "organizer" | "business" | "admin";
 
+export interface AuvyntAudioSettings {
+  autoDuckOnSpeech: boolean;
+  duckTargetPercent: number;
+}
+
 export interface AuvyntUser {
   id: string;
   name: string;
@@ -52,6 +57,7 @@ export interface AuvyntEvent {
 
 export interface WatchRoomMessage {
   id: string;
+  authorId: string;
   author: string;
   handle: string;
   initials: string;
@@ -59,9 +65,26 @@ export interface WatchRoomMessage {
   timestamp: string;
 }
 
+export interface RoomParticipant {
+  id: string;
+  name: string;
+  handle: string;
+  initials: string;
+  role: "Host" | "Participant";
+  canControlPlayback: boolean;
+  micEnabled: boolean;
+  camEnabled: boolean;
+  isSpeaking: boolean;
+}
+
+export type RoomContentType = "movie" | "game";
+
 export interface WatchRoom {
   id: string;
   title: string;
+  contentType: RoomContentType;
+  gameGenre?: string;
+  gameMode?: string;
   hostName: string;
   hostHandle: string;
   sourceLabel: string;
@@ -72,8 +95,9 @@ export interface WatchRoom {
   progressSeconds: number;
   durationSeconds: number;
   posterImage: string;
-  participants: { id: string; name: string; initials: string; role: "Host" | "Viewer" }[];
+  participants: RoomParticipant[];
   messages: WatchRoomMessage[];
+  privateChats: Record<string, WatchRoomMessage[]>;
 }
 
 export type GiftOccasion =
@@ -118,6 +142,11 @@ export interface AuvyntNotification {
   read: boolean;
   href?: string;
 }
+
+export const DEFAULT_AUDIO_SETTINGS: AuvyntAudioSettings = {
+  autoDuckOnSpeech: true,
+  duckTargetPercent: 25,
+};
 
 export const INITIAL_USER: AuvyntUser = {
   id: "usr-01",
@@ -274,6 +303,7 @@ export const INITIAL_WATCH_ROOMS: WatchRoom[] = [
   {
     id: "room-eclipse",
     title: "Horizon Moon — Director's Cut Watch Party",
+    contentType: "movie",
     hostName: "Julian Vance",
     hostHandle: "@julianv",
     sourceLabel: "Licensed Indie Showcase Stream",
@@ -285,14 +315,55 @@ export const INITIAL_WATCH_ROOMS: WatchRoom[] = [
     durationSeconds: 5400,
     posterImage: "/images/ecinema-scene.jpg",
     participants: [
-      { id: "p1", name: "Julian Vance", initials: "JV", role: "Host" },
-      { id: "p2", name: "Maya Lin", initials: "ML", role: "Viewer" },
-      { id: "p3", name: "Sora Takahashi", initials: "ST", role: "Viewer" },
-      { id: "p4", name: "Devon Brooks", initials: "DB", role: "Viewer" },
+      {
+        id: "self",
+        name: "You (In Room)",
+        handle: "@you",
+        initials: "YO",
+        role: "Participant",
+        canControlPlayback: true,
+        micEnabled: true,
+        camEnabled: true,
+        isSpeaking: false,
+      },
+      {
+        id: "p1",
+        name: "Julian Vance",
+        handle: "@julianv",
+        initials: "JV",
+        role: "Host",
+        canControlPlayback: true,
+        micEnabled: true,
+        camEnabled: true,
+        isSpeaking: false,
+      },
+      {
+        id: "p2",
+        name: "Sora Takahashi",
+        handle: "@sora",
+        initials: "ST",
+        role: "Participant",
+        canControlPlayback: false,
+        micEnabled: true,
+        camEnabled: true,
+        isSpeaking: false,
+      },
+      {
+        id: "p3",
+        name: "Devon Brooks",
+        handle: "@devon",
+        initials: "DB",
+        role: "Participant",
+        canControlPlayback: false,
+        micEnabled: false,
+        camEnabled: false,
+        isSpeaking: false,
+      },
     ],
     messages: [
       {
         id: "m1",
+        authorId: "p2",
         author: "Sora Takahashi",
         handle: "@sora",
         initials: "ST",
@@ -301,6 +372,7 @@ export const INITIAL_WATCH_ROOMS: WatchRoom[] = [
       },
       {
         id: "m2",
+        authorId: "p3",
         author: "Devon Brooks",
         handle: "@devon",
         initials: "DB",
@@ -309,27 +381,121 @@ export const INITIAL_WATCH_ROOMS: WatchRoom[] = [
       },
       {
         id: "m3",
-        author: "Elena Rostova",
-        handle: "@elena",
-        initials: "ER",
-        text: "Goated fr",
-        timestamp: "21:05",
-      },
-      {
-        id: "m4",
+        authorId: "p1",
         author: "Julian Vance",
         handle: "@julianv",
         initials: "JV",
-        text: "Let's gooo!",
+        text: "Assigned playback seek to you too — jump back anytime.",
         timestamp: "21:06",
       },
     ],
+    privateChats: {
+      p1: [
+        {
+          id: "pm-1",
+          authorId: "p1",
+          author: "Julian Vance",
+          handle: "@julianv",
+          initials: "JV",
+          text: "Hey! Glad you joined early. Let me know if the audio balance feels good.",
+          timestamp: "21:03",
+        },
+      ],
+      p2: [
+        {
+          id: "pm-2",
+          authorId: "p2",
+          author: "Sora Takahashi",
+          handle: "@sora",
+          initials: "ST",
+          text: "The moon shot in this scene is unreal.",
+          timestamp: "21:05",
+        },
+      ],
+    },
+  },
+  {
+    id: "room-apex-game",
+    title: "Pulse Grid — Co-op Arcade Session",
+    contentType: "game",
+    gameGenre: "Precision Reflex",
+    gameMode: "4-Player Co-op Stream",
+    hostName: "Sora Takahashi",
+    hostHandle: "@sora",
+    sourceLabel: "Hosted Local Game Stream (60fps)",
+    access: "Invite Link",
+    viewerCount: 16,
+    isLive: true,
+    isPlaying: true,
+    progressSeconds: 620,
+    durationSeconds: 3600,
+    posterImage: "/images/event-afterglow.jpg",
+    participants: [
+      {
+        id: "self",
+        name: "You (Player 2)",
+        handle: "@you",
+        initials: "YO",
+        role: "Participant",
+        canControlPlayback: true,
+        micEnabled: true,
+        camEnabled: true,
+        isSpeaking: false,
+      },
+      {
+        id: "p2",
+        name: "Sora Takahashi",
+        handle: "@sora",
+        initials: "ST",
+        role: "Host",
+        canControlPlayback: true,
+        micEnabled: true,
+        camEnabled: true,
+        isSpeaking: false,
+      },
+      {
+        id: "p4",
+        name: "Elena Rostova",
+        handle: "@elena",
+        initials: "ER",
+        role: "Participant",
+        canControlPlayback: false,
+        micEnabled: true,
+        camEnabled: false,
+        isSpeaking: false,
+      },
+    ],
+    messages: [
+      {
+        id: "gm1",
+        authorId: "p2",
+        author: "Sora Takahashi",
+        handle: "@sora",
+        initials: "ST",
+        text: "Hosting live from my workstation — tap the targets in the stage to test co-op sync!",
+        timestamp: "20:14",
+      },
+    ],
+    privateChats: {
+      p2: [
+        {
+          id: "gpm-1",
+          authorId: "p2",
+          author: "Sora Takahashi",
+          handle: "@sora",
+          initials: "ST",
+          text: "Want next turn on controller?",
+          timestamp: "20:15",
+        },
+      ],
+    },
   },
   {
     id: "room-studio-reel",
     title: "Auvynt Winter Design Reel & Critique",
-    hostName: "Maya Lin",
-    hostHandle: "@mayalin",
+    contentType: "movie",
+    hostName: "Julian Vance",
+    hostHandle: "@julianv",
     sourceLabel: "Authorized Creator Showcase",
     access: "Invite Link",
     viewerCount: 42,
@@ -337,21 +503,43 @@ export const INITIAL_WATCH_ROOMS: WatchRoom[] = [
     isPlaying: false,
     progressSeconds: 410,
     durationSeconds: 2400,
-    posterImage: "/images/event-cinema.png",
+    posterImage: "/images/event-cinema.jpg",
     participants: [
-      { id: "p5", name: "Maya Lin", initials: "ML", role: "Host" },
-      { id: "p6", name: "Noah Kim", initials: "NK", role: "Viewer" },
+      {
+        id: "self",
+        name: "You (In Room)",
+        handle: "@you",
+        initials: "YO",
+        role: "Participant",
+        canControlPlayback: false,
+        micEnabled: true,
+        camEnabled: false,
+        isSpeaking: false,
+      },
+      {
+        id: "p1",
+        name: "Julian Vance",
+        handle: "@julianv",
+        initials: "JV",
+        role: "Host",
+        canControlPlayback: true,
+        micEnabled: true,
+        camEnabled: true,
+        isSpeaking: false,
+      },
     ],
     messages: [
       {
         id: "m5",
-        author: "Maya Lin",
-        handle: "@mayalin",
-        initials: "ML",
+        authorId: "p1",
+        author: "Julian Vance",
+        handle: "@julianv",
+        initials: "JV",
         text: "Welcome everyone — drop notes in chat as we scrub through.",
         timestamp: "19:15",
       },
     ],
+    privateChats: {},
   },
 ];
 
@@ -448,7 +636,8 @@ export const INITIAL_NOTIFICATIONS: AuvyntNotification[] = [
   {
     id: "notif-1",
     title: "You received a digital gift",
-    detail: "Alex Rivera sent you the Winter Solace Collectible. Open Gifting to claim it.",
+    detail:
+      "Alex Rivera sent you the Winter Solace Collectible. Open Gifting to claim it.",
     category: "gift",
     timeLabel: "18m ago",
     read: false,

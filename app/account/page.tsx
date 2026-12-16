@@ -2,7 +2,7 @@
 
 import React, { useId, useState } from "react";
 import Link from "next/link";
-import { Check, Shield, UserCheck } from "lucide-react";
+import { Check, Shield, UserCheck, Volume2 } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
 import { PageTransition } from "@/components/auvynt/page-transition";
@@ -36,6 +36,82 @@ const ROLES: { id: UserRole; label: string; scope: string }[] = [
   },
 ];
 
+function ECinemaAudioSettingsCard() {
+  const { audioSettings, updateAudioSettings } = useAuvynt();
+  const duckRangeId = useId();
+
+  return (
+    <section
+      id="ecinema-audio"
+      className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-6 text-left"
+    >
+      <div className="flex items-center gap-2">
+        <Volume2
+          className="size-4 text-[var(--auvynt-green-ink)]"
+          aria-hidden="true"
+        />
+        <h2 className="text-base font-semibold">
+          eCinema Voice &amp; Audio Ducking
+        </h2>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Control whether watching or game volume automatically lowers while
+        participants are talking in voice chat.
+      </p>
+
+      <div className="mt-4 space-y-4">
+        <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border bg-background p-3.5 text-sm">
+          <div>
+            <p className="font-medium text-foreground">
+              Auto-reduce media volume when users talk
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Enabled by default. Disable to keep media at 100% of your set
+              volume during voice chat.
+            </p>
+          </div>
+          <input
+            type="checkbox"
+            checked={audioSettings.autoDuckOnSpeech}
+            onChange={(e) =>
+              updateAudioSettings({ autoDuckOnSpeech: e.target.checked })
+            }
+            className="size-4 shrink-0 accent-[#399e17]"
+          />
+        </label>
+
+        {audioSettings.autoDuckOnSpeech && (
+          <div className="rounded-xl border border-border bg-background p-3.5">
+            <div className="flex items-center justify-between text-xs">
+              <Label htmlFor={duckRangeId} className="font-medium">
+                Ducked volume level while talking
+              </Label>
+              <span className="font-mono font-semibold text-foreground">
+                {audioSettings.duckTargetPercent}%
+              </span>
+            </div>
+            <input
+              id={duckRangeId}
+              type="range"
+              min={10}
+              max={80}
+              step={5}
+              value={audioSettings.duckTargetPercent}
+              aria-valuetext={`${audioSettings.duckTargetPercent} percent`}
+              onChange={(e) =>
+                updateAudioSettings({
+                  duckTargetPercent: Number(e.target.value),
+                })
+              }
+              className="mt-2 h-2 w-full cursor-pointer accent-[#399e17]"
+            />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function AccountPage() {
   const { user, openAuthModal, signOut, updateProfile, switchRole, events } =
     useAuvynt();
@@ -50,14 +126,14 @@ export default function AccountPage() {
   if (!user) {
     return (
       <PageTransition className="auvynt-container py-16 lg:py-20">
-        <div className="mx-auto max-w-xl space-y-8 text-center">
+        <div className="mx-auto max-w-xl space-y-6 text-center">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
-              Sign in to manage your account
+              Account &amp; Platform Settings
             </h1>
             <p className="mx-auto mt-2 max-w-[46ch] text-sm text-muted-foreground">
-              Update your profile, notification preferences, privacy controls,
-              and organizer permissions.
+              Sign in to manage your profile and organizer roles, or configure
+              your appearance and eCinema audio settings below.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Button
@@ -85,6 +161,8 @@ export default function AccountPage() {
             </p>
             <ThemeThreeStateSelector />
           </section>
+
+          <ECinemaAudioSettingsCard />
         </div>
       </PageTransition>
     );
@@ -105,7 +183,10 @@ export default function AccountPage() {
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-8 sm:flex-row sm:items-end">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium">
-            <UserCheck className="size-3.5 text-[#399e17]" aria-hidden="true" />
+            <UserCheck
+              className="size-3.5 text-[var(--auvynt-green-ink)]"
+              aria-hidden="true"
+            />
             Account &amp; Preferences
           </span>
           <h1 className="mt-4 text-3xl font-bold tracking-tight">
@@ -155,14 +236,14 @@ export default function AccountPage() {
             <div className="flex items-center gap-3 pt-1">
               <Button
                 type="submit"
-                className="h-10 rounded-full bg-foreground px-6 text-sm text-background shadow-none"
+                className="h-10 rounded-full bg-primary px-6 text-sm text-primary-foreground shadow-none"
               >
                 Save Profile
               </Button>
               {saved && (
                 <span
                   role="status"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#399e17]"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--auvynt-green-ink)]"
                 >
                   <Check className="size-3.5" aria-hidden="true" />
                   Saved
@@ -214,7 +295,7 @@ export default function AccountPage() {
           </div>
         </section>
 
-        {/* Role Perspective & Admin Basics */}
+        {/* Appearance, Audio Ducking, Role Perspective & Admin Basics */}
         <section className="space-y-6">
           <div className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-6">
             <h2 className="text-base font-semibold">Appearance</h2>
@@ -224,9 +305,14 @@ export default function AccountPage() {
             <ThemeThreeStateSelector />
           </div>
 
+          <ECinemaAudioSettingsCard />
+
           <div className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-6">
             <div className="flex items-center gap-2">
-              <Shield className="size-4 text-[#399e17]" aria-hidden="true" />
+              <Shield
+                className="size-4 text-[var(--auvynt-green-ink)]"
+                aria-hidden="true"
+              />
               <h2 className="text-lg font-semibold">Platform Role</h2>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
