@@ -4,6 +4,7 @@ import React, { useId, useState } from "react";
 import { CheckCircle2, Gift, Mail, Send, Sparkles } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { PageTransition } from "@/components/auvynt/page-transition";
 import { DigitalGift, GiftOccasion } from "@/lib/auvynt-data";
 import { Button } from "@/components/ui/button";
 import {
@@ -80,7 +81,7 @@ export default function GiftingPage() {
   };
 
   return (
-    <div className="auvynt-container py-12 lg:py-16">
+    <PageTransition className="auvynt-container py-12 lg:py-16">
       <div className="border-b border-border pb-8">
         <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium">
           <span className="auvynt-status-dot size-1.5 rounded-full bg-[#63dc38]" aria-hidden="true" />
@@ -96,7 +97,7 @@ export default function GiftingPage() {
       </div>
 
       <Tabs defaultValue="catalogue" className="mt-8">
-        <TabsList className="h-10 rounded-full border border-border bg-[#f7f8f7] p-1">
+        <TabsList className="h-10 rounded-full border border-border bg-[var(--auvynt-surface)] p-1">
           <TabsTrigger value="catalogue" className="rounded-full px-4 text-xs">
             Gift Catalogue ({gifts.length})
           </TabsTrigger>
@@ -136,8 +137,8 @@ export default function GiftingPage() {
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-[#f7f8f7] px-3 py-1 text-[11px] font-medium">
-                      <Sparkles className="size-3 text-[#399e17]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-[var(--auvynt-surface)] px-3 py-1 text-[11px] font-medium">
+                      <Sparkles className="size-3 text-[var(--auvynt-green-ink)]" aria-hidden="true" />
                       {gift.occasion}
                     </span>
                     <span className="text-xl font-bold tracking-tight">
@@ -145,7 +146,7 @@ export default function GiftingPage() {
                     </span>
                   </div>
 
-                  <div className="mt-5 flex size-11 items-center justify-center rounded-xl border border-border bg-[#f7f8f7]">
+                  <div className="mt-5 flex size-11 items-center justify-center rounded-xl border border-border bg-[var(--auvynt-surface)]">
                     <Gift className="size-5 text-foreground" aria-hidden="true" />
                   </div>
 
@@ -197,7 +198,7 @@ export default function GiftingPage() {
                 </p>
               </div>
               {tx.status === "Claimed" ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#399e17]/40 bg-[#edf9e8] px-4 py-2 text-xs font-semibold text-[#14360a]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--auvynt-green-ink)]/40 bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground">
                   <CheckCircle2 className="size-4" aria-hidden="true" />
                   Claimed
                 </span>
@@ -231,7 +232,7 @@ export default function GiftingPage() {
                   &ldquo;{tx.message}&rdquo;
                 </p>
               </div>
-              <span className="self-start rounded-full border border-border bg-[#f7f8f7] px-3.5 py-1 text-xs font-medium sm:self-auto">
+              <span className="self-start rounded-full border border-border bg-[var(--auvynt-surface)] px-3.5 py-1 text-xs font-medium sm:self-auto">
                 {tx.status}
               </span>
             </div>
@@ -328,7 +329,7 @@ export default function GiftingPage() {
 
               {step === "preview" && (
                 <div className="space-y-4 pt-2">
-                  <div className="rounded-2xl border border-border bg-[#f7f8f7] p-5">
+                  <div className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-5">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>{selectedGift.occasion}</span>
                       <span>Instant Digital Delivery</span>
@@ -394,7 +395,7 @@ export default function GiftingPage() {
 
               {step === "done" && (
                 <div className="space-y-4 pt-2">
-                  <div className="rounded-xl border border-[#63dc38]/60 bg-[#edf9e8] p-4 text-sm text-[#14360a]">
+                  <div className="rounded-xl border border-[var(--auvynt-green-ink)]/50 bg-accent p-4 text-sm text-accent-foreground">
                     <p className="font-semibold">
                       {selectedGift.title} sent to {recipientName}!
                     </p>
@@ -415,6 +416,6 @@ export default function GiftingPage() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </PageTransition>
   );
 }

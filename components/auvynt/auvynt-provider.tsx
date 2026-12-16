@@ -7,6 +7,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
+import { MotionConfig } from "motion/react";
 import {
   AuvyntEvent,
   AuvyntNotification,
@@ -16,7 +17,6 @@ import {
   INITIAL_EVENTS,
   INITIAL_NOTIFICATIONS,
   INITIAL_TRANSACTIONS,
-  INITIAL_USER,
   INITIAL_WATCH_ROOMS,
   UserRole,
   WatchRoom,
@@ -74,12 +74,12 @@ interface AuvyntContextValue extends PersistedState {
   markAllNotificationsRead: () => void;
 }
 
-const STORAGE_KEY = "auvynt_state_v1";
+const STORAGE_KEY = "auvynt_state_v2";
 
 const DEFAULT_STATE: PersistedState = {
-  user: INITIAL_USER,
+  user: null,
   events: INITIAL_EVENTS,
-  registeredEventIds: ["evt-afterglow"],
+  registeredEventIds: [],
   rooms: INITIAL_WATCH_ROOMS,
   transactions: INITIAL_TRANSACTIONS,
   notifications: INITIAL_NOTIFICATIONS,
@@ -521,34 +521,36 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
   const unreadCount = state.notifications.filter((n) => !n.read).length;
 
   return (
-    <AuvyntContext.Provider
-      value={{
-        ...state,
-        gifts: DIGITAL_GIFTS,
-        unreadCount,
-        authModal,
-        searchOpen,
-        setSearchOpen,
-        openAuthModal,
-        closeAuthModal,
-        signIn,
-        signOut,
-        updateProfile,
-        switchRole,
-        toggleRsvp,
-        createEvent,
-        cancelEvent,
-        createRoom,
-        toggleRoomPlay,
-        sendRoomMessage,
-        sendGift,
-        claimGift,
-        markNotificationRead,
-        markAllNotificationsRead,
-      }}
-    >
-      {children}
-    </AuvyntContext.Provider>
+    <MotionConfig reducedMotion="user">
+      <AuvyntContext.Provider
+        value={{
+          ...state,
+          gifts: DIGITAL_GIFTS,
+          unreadCount,
+          authModal,
+          searchOpen,
+          setSearchOpen,
+          openAuthModal,
+          closeAuthModal,
+          signIn,
+          signOut,
+          updateProfile,
+          switchRole,
+          toggleRsvp,
+          createEvent,
+          cancelEvent,
+          createRoom,
+          toggleRoomPlay,
+          sendRoomMessage,
+          sendGift,
+          claimGift,
+          markNotificationRead,
+          markAllNotificationsRead,
+        }}
+      >
+        {children}
+      </AuvyntContext.Provider>
+    </MotionConfig>
   );
 }
 

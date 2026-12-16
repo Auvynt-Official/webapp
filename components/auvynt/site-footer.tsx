@@ -14,7 +14,7 @@ const FOOTER_LINKS = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-[#0a0b0a] text-white">
+    <footer className="border-t border-border/40 bg-[#0a0b0a] text-white">
       <div className="auvynt-container flex flex-col items-start justify-between gap-6 py-7 md:flex-row md:items-center">
         {/* Brand */}
         <Link

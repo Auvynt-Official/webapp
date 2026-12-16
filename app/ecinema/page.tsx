@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { PageTransition } from "@/components/auvynt/page-transition";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -79,7 +80,7 @@ export default function ECinemaPage() {
   };
 
   return (
-    <div className="auvynt-container py-12 lg:py-16">
+    <PageTransition className="auvynt-container py-12 lg:py-16">
       <div className="flex flex-col justify-between gap-6 border-b border-border pb-8 md:flex-row md:items-end">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium">
@@ -245,7 +246,7 @@ export default function ECinemaPage() {
                 {activeRoom.participants.map((p) => (
                   <span
                     key={p.id}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-[#f7f8f7] px-2.5 py-0.5 text-xs"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-[var(--auvynt-surface)] px-2.5 py-0.5 text-xs"
                   >
                     <span className="font-semibold">{p.name}</span>
                     {p.role === "Host" && (
@@ -369,6 +370,6 @@ export default function ECinemaPage() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageTransition>
   );
 }

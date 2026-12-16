@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Calendar, CheckCircle2, MapPin, Plus, Users } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { PageTransition } from "@/components/auvynt/page-transition";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -22,7 +23,7 @@ export default function EventsPage() {
   );
 
   return (
-    <div className="auvynt-container py-12 lg:py-16">
+    <PageTransition className="auvynt-container py-12 lg:py-16">
       <div className="flex flex-col justify-between gap-6 border-b border-border pb-8 md:flex-row md:items-end">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium">
@@ -48,7 +49,7 @@ export default function EventsPage() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="mt-8">
-        <TabsList className="h-10 rounded-full border border-border bg-[#f7f8f7] p-1">
+        <TabsList className="h-10 rounded-full border border-border bg-[var(--auvynt-surface)] p-1">
           <TabsTrigger value="all" className="rounded-full px-4 text-xs">
             Upcoming ({publicEvents.length})
           </TabsTrigger>
@@ -123,7 +124,7 @@ export default function EventsPage() {
                           className={cn(
                             "rounded-full shadow-none",
                             registered &&
-                              "border border-[#399e17]/40 bg-[#edf9e8] text-[#14360a]"
+                              "border border-[var(--auvynt-green-ink)]/40 bg-accent text-accent-foreground"
                           )}
                         >
                           {registered ? "Registered" : "RSVP"}
@@ -252,6 +253,6 @@ export default function EventsPage() {
           )}
         </TabsContent>
       </Tabs>
-    </div>
+    </PageTransition>
   );
 }

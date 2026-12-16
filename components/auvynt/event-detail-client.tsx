@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { PageTransition } from "@/components/auvynt/page-transition";
 import { Button } from "@/components/ui/button";
 
 export function EventDetailClient({ slug }: { slug: string }) {
@@ -46,7 +47,7 @@ export function EventDetailClient({ slug }: { slug: string }) {
   );
 
   return (
-    <div className="auvynt-container py-10 lg:py-16">
+    <PageTransition className="auvynt-container py-10 lg:py-16">
       <Link
         href="/explore"
         className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -102,7 +103,7 @@ export function EventDetailClient({ slug }: { slug: string }) {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 rounded-2xl border border-border bg-[#f7f8f7] p-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 rounded-2xl border border-border bg-[var(--auvynt-surface)] p-5 sm:grid-cols-2">
             <div className="flex items-start gap-3">
               <Calendar
                 className="mt-0.5 size-4 text-foreground"
@@ -178,8 +179,8 @@ export function EventDetailClient({ slug }: { slug: string }) {
                   className={cn(
                     "h-11 w-full rounded-full text-sm font-medium shadow-none",
                     isRegistered
-                      ? "border border-[#399e17] bg-[#edf9e8] text-[#14360a] hover:bg-[#dff4d7]"
-                      : "bg-foreground text-background hover:bg-foreground/90"
+                      ? "border border-[var(--auvynt-green-ink)] bg-accent text-accent-foreground hover:bg-accent/80"
+                      : "bg-primary text-primary-foreground hover:bg-primary/90"
                   )}
                 >
                   {isRegistered ? (
@@ -236,6 +237,6 @@ export function EventDetailClient({ slug }: { slug: string }) {
           </div>
         </aside>
       </div>
-    </div>
+    </PageTransition>
   );
 }

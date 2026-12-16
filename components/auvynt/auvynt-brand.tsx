@@ -8,7 +8,7 @@ export function AuvyntMark({
   className?: string;
   inverted?: boolean;
 }) {
-  const strokeMain = inverted ? "#ffffff" : "#0a0b0a";
+  const strokeMain = inverted ? "#ffffff" : "currentColor";
   const accentGreen = "#63dc38";
 
   return (

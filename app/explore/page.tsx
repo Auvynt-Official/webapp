@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { Calendar, MapPin, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { PageTransition } from "@/components/auvynt/page-transition";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -62,7 +63,7 @@ function ExploreContent() {
   };
 
   return (
-    <div className="auvynt-container py-12 lg:py-16">
+    <PageTransition className="auvynt-container py-12 lg:py-16">
       <div className="flex flex-col justify-between gap-6 border-b border-border pb-8 md:flex-row md:items-end">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground/85">
@@ -88,7 +89,7 @@ function ExploreContent() {
       </div>
 
       {/* Search & Filters */}
-      <search className="mt-8 space-y-5 rounded-2xl border border-border bg-[#f7f8f7] p-5">
+      <search className="mt-8 space-y-5 rounded-2xl border border-border bg-[var(--auvynt-surface)] p-5">
         <form
           onSubmit={(e) => e.preventDefault()}
           className="flex flex-col gap-3 sm:flex-row sm:items-center"
@@ -162,7 +163,7 @@ function ExploreContent() {
                 className={cn(
                   "rounded-full border px-3 py-1 font-medium transition-colors",
                   category === item
-                    ? "border-[#399e17] bg-[#63dc38]/20 text-foreground"
+                    ? "border-[var(--auvynt-green-ink)] bg-accent text-accent-foreground"
                     : "border-border bg-background text-foreground/80 hover:bg-muted"
                 )}
               >
@@ -297,7 +298,7 @@ function ExploreContent() {
                           className={cn(
                             "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
                             isRsvped
-                              ? "border-[#399e17] bg-[#edf9e8] text-[#14360a]"
+                              ? "border-[var(--auvynt-green-ink)] bg-accent text-accent-foreground"
                               : "border-border bg-background text-foreground hover:bg-muted"
                           )}
                         >
@@ -312,7 +313,7 @@ function ExploreContent() {
           </div>
         )}
       </div>
-    </div>
+    </PageTransition>
   );
 }
 

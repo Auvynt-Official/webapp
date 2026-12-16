@@ -21,12 +21,27 @@ export const metadata: Metadata = {
     "From unforgettable events to immersive watch parties, digital gifting, and special moments — Auvynt brings the best of your world together in one place.",
 };
 
+const FOUC_THEME_SCRIPT = `
+try {
+  var saved = localStorage.getItem("color-scheme");
+  var meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta && (saved === "light" || saved === "dark")) {
+    meta.setAttribute("content", saved);
+  }
+} catch (e) {}
+`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: FOUC_THEME_SCRIPT }} />
+      </head>
       <body className="min-h-dvh flex flex-col bg-background text-foreground selection:bg-[#63dc38]/30 selection:text-foreground">
         <a
           href="#main-content"

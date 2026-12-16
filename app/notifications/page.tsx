@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, Calendar, CheckCheck, Gift, Play, User } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { PageTransition } from "@/components/auvynt/page-transition";
 import { Button } from "@/components/ui/button";
 
 export default function NotificationsPage() {
@@ -23,7 +24,7 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="auvynt-container py-12 lg:py-16">
+    <PageTransition className="auvynt-container py-12 lg:py-16">
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-8 sm:flex-row sm:items-end">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium">
@@ -62,7 +63,7 @@ export default function NotificationsPage() {
                 "flex flex-col justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center",
                 item.read
                   ? "border-border bg-background"
-                  : "border-[#399e17]/40 bg-[#f7f8f7]"
+                  : "border-[var(--auvynt-green-ink)]/40 bg-[var(--auvynt-surface)]"
               )}
             >
               <div className="flex items-start gap-3.5">
@@ -118,6 +119,6 @@ export default function NotificationsPage() {
           );
         })}
       </ul>
-    </div>
+    </PageTransition>
   );
 }

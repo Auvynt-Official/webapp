@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Check, Shield, UserCheck } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { PageTransition } from "@/components/auvynt/page-transition";
+import { ThemeThreeStateSelector } from "@/components/auvynt/theme-toggle";
 import { UserRole } from "@/lib/auvynt-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,32 +49,44 @@ export default function AccountPage() {
 
   if (!user) {
     return (
-      <div className="auvynt-container py-20 text-center">
-        <h1 className="text-3xl font-bold tracking-tight">
-          Sign in to manage your account
-        </h1>
-        <p className="mx-auto mt-2 max-w-[46ch] text-sm text-muted-foreground">
-          Update your profile, notification preferences, privacy controls, and
-          organizer permissions.
-        </p>
-        <div className="mt-6 flex justify-center gap-3">
-          <Button
-            type="button"
-            onClick={() => openAuthModal("signin")}
-            className="h-11 rounded-full bg-foreground px-6 text-background shadow-none"
-          >
-            Sign In
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => openAuthModal("signup")}
-            className="h-11 rounded-full border-border px-6 shadow-none"
-          >
-            Create Account
-          </Button>
+      <PageTransition className="auvynt-container py-16 lg:py-20">
+        <div className="mx-auto max-w-xl space-y-8 text-center">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Sign in to manage your account
+            </h1>
+            <p className="mx-auto mt-2 max-w-[46ch] text-sm text-muted-foreground">
+              Update your profile, notification preferences, privacy controls,
+              and organizer permissions.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Button
+                type="button"
+                onClick={() => openAuthModal("signin")}
+                className="h-11 rounded-full bg-primary px-6 text-primary-foreground shadow-none"
+              >
+                Sign In
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openAuthModal("signup")}
+                className="h-11 rounded-full border-border px-6 shadow-none"
+              >
+                Create Account
+              </Button>
+            </div>
+          </div>
+
+          <section className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-6 text-left">
+            <h2 className="text-sm font-semibold">Appearance</h2>
+            <p className="mt-1 mb-4 text-xs text-muted-foreground">
+              Choose how Auvynt adapts to your system theme.
+            </p>
+            <ThemeThreeStateSelector />
+          </section>
         </div>
-      </div>
+      </PageTransition>
     );
   }
 
@@ -87,7 +101,7 @@ export default function AccountPage() {
   };
 
   return (
-    <div className="auvynt-container py-12 lg:py-16">
+    <PageTransition className="auvynt-container py-12 lg:py-16">
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-8 sm:flex-row sm:items-end">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium">
@@ -202,7 +216,15 @@ export default function AccountPage() {
 
         {/* Role Perspective & Admin Basics */}
         <section className="space-y-6">
-          <div className="rounded-2xl border border-border bg-[#f7f8f7] p-6">
+          <div className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-6">
+            <h2 className="text-base font-semibold">Appearance</h2>
+            <p className="mt-1 mb-4 text-xs text-muted-foreground">
+              Follow your OS setting or pin Light or Dark mode.
+            </p>
+            <ThemeThreeStateSelector />
+          </div>
+
+          <div className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-6">
             <div className="flex items-center gap-2">
               <Shield className="size-4 text-[#399e17]" aria-hidden="true" />
               <h2 className="text-lg font-semibold">Platform Role</h2>
@@ -304,6 +326,6 @@ export default function AccountPage() {
           </div>
         </section>
       </div>
-    </div>
+    </PageTransition>
   );
 }

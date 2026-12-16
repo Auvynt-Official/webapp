@@ -15,6 +15,7 @@ import {
 import { cn } from "cn";
 import { AuvyntMark } from "@/components/auvynt/auvynt-brand";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { ThemeToggleButton } from "@/components/auvynt/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -229,23 +230,27 @@ export function SiteHeader() {
               <Search className="size-4" aria-hidden="true" />
             </Button>
 
-            <Link
-              href="/notifications"
-              aria-label={
-                unreadCount > 0
-                  ? `Notifications (${unreadCount} unread)`
-                  : "Notifications"
-              }
-              className="relative hidden size-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted sm:inline-flex"
-            >
-              <Bell className="size-4" aria-hidden="true" />
-              {unreadCount > 0 && (
-                <span
-                  className="auvynt-status-dot absolute top-2 right-2 size-2 rounded-full bg-[#63dc38] ring-2 ring-background"
-                  aria-hidden="true"
-                />
-              )}
-            </Link>
+            <ThemeToggleButton />
+
+            {user && (
+              <Link
+                href="/notifications"
+                aria-label={
+                  unreadCount > 0
+                    ? `Notifications (${unreadCount} unread)`
+                    : "Notifications"
+                }
+                className="relative hidden size-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted sm:inline-flex"
+              >
+                <Bell className="size-4" aria-hidden="true" />
+                {unreadCount > 0 && (
+                  <span
+                    className="auvynt-status-dot absolute top-2 right-2 size-2 rounded-full bg-[#63dc38] ring-2 ring-background"
+                    aria-hidden="true"
+                  />
+                )}
+              </Link>
+            )}
 
             {user ? (
               <DropdownMenu>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { PageTransition } from "@/components/auvynt/page-transition";
 import { EventCategory, EventFormat } from "@/lib/auvynt-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,7 +85,7 @@ export default function CreateEventPage() {
   };
 
   return (
-    <div className="auvynt-container py-12 lg:py-16">
+    <PageTransition className="auvynt-container py-12 lg:py-16">
       <Link
         href="/events"
         className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -182,7 +183,7 @@ export default function CreateEventPage() {
                     onClick={() => setCategory(cat)}
                     className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
                       category === cat
-                        ? "border-[#399e17] bg-[#edf9e8] text-[#14360a]"
+                        ? "border-[var(--auvynt-green-ink)] bg-accent text-accent-foreground"
                         : "border-border bg-background hover:bg-muted"
                     }`}
                   >
@@ -247,7 +248,7 @@ export default function CreateEventPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-[#f7f8f7] p-4">
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-[var(--auvynt-surface)] p-4">
               <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium">
                 <input
                   type="checkbox"
@@ -291,7 +292,7 @@ export default function CreateEventPage() {
           <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Live Listing Preview
           </p>
-          <div className="rounded-2xl border border-border bg-[#f7f8f7] p-6">
+          <div className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-6">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium">
               <span className="auvynt-status-dot size-1.5 rounded-full bg-[#63dc38]" aria-hidden="true" />
               {category} • {format}
@@ -317,6 +318,6 @@ export default function CreateEventPage() {
           </div>
         </aside>
       </div>
-    </div>
+    </PageTransition>
   );
 }

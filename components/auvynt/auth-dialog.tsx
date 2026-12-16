@@ -207,6 +207,17 @@ export function AuthDialog() {
               {authModal.mode === "reset" && "Send Reset Link"}
             </Button>
 
+            {authModal.mode === "signin" && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => signIn("maya.lin@auvynt.io", "Maya Lin")}
+                className="h-10 w-full rounded-full border-border text-xs font-medium shadow-none"
+              >
+                Continue as Demo Organizer (Maya Lin)
+              </Button>
+            )}
+
             <div className="flex items-center justify-center gap-2 pt-1 text-xs text-muted-foreground">
               {authModal.mode === "signin" ? (
                 <>

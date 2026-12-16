@@ -3,6 +3,8 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import gsap from "gsap";
+import { motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -92,6 +94,9 @@ export function LandingPageClient() {
   const { events, openAuthModal } = useAuvynt();
   const [introOpen, setIntroOpen] = useState(false);
 
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const sculptureRef = useRef<HTMLDivElement>(null);
+
   // Featured Carousel State (native scroll-snap + accessible status announcements)
   const featuredEvents = events.filter((e) => e.status === "published");
   const trackRef = useRef<HTMLDivElement>(null);
@@ -113,6 +118,72 @@ export function LandingPageClient() {
   ]);
   const [chatDraft, setChatDraft] = useState("");
   const chatInputId = useId();
+
+  // GSAP hero entrance & tactile pointer response (respects prefers-reduced-motion)
+  useEffect(() => {
+    const heroEl = heroSectionRef.current;
+    const sculptureEl = sculptureRef.current;
+    if (!heroEl || !sculptureEl) return;
+
+    const mm = gsap.matchMedia();
+    let cleanupPointer: (() => void) | undefined;
+
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const revealEls = heroEl.querySelectorAll("[data-hero-reveal]");
+      gsap.from(revealEls, {
+        y: 14,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.08,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      });
+
+      gsap.from(sculptureEl, {
+        scale: 0.96,
+        opacity: 0,
+        duration: 0.85,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      });
+
+      if (window.matchMedia("(hover: hover)").matches) {
+        const xTo = gsap.quickTo(sculptureEl, "x", {
+          duration: 0.5,
+          ease: "power3.out",
+        });
+        const yTo = gsap.quickTo(sculptureEl, "y", {
+          duration: 0.5,
+          ease: "power3.out",
+        });
+
+        const handlePointerMove = (e: PointerEvent) => {
+          const rect = heroEl.getBoundingClientRect();
+          const relX = (e.clientX - rect.left) / rect.width - 0.5;
+          const relY = (e.clientY - rect.top) / rect.height - 0.5;
+          xTo(relX * 14);
+          yTo(relY * 10);
+        };
+
+        const handlePointerLeave = () => {
+          xTo(0);
+          yTo(0);
+        };
+
+        heroEl.addEventListener("pointermove", handlePointerMove);
+        heroEl.addEventListener("pointerleave", handlePointerLeave);
+        cleanupPointer = () => {
+          heroEl.removeEventListener("pointermove", handlePointerMove);
+          heroEl.removeEventListener("pointerleave", handlePointerLeave);
+        };
+      }
+    });
+
+    return () => {
+      cleanupPointer?.();
+      mm.revert();
+    };
+  }, []);
 
   const getNearestSlideIndex = () => {
     const track = trackRef.current;
@@ -212,38 +283,55 @@ export function LandingPageClient() {
   return (
     <>
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden bg-background pt-8 pb-6 lg:pt-14 lg:pb-10">
+      <section
+        ref={heroSectionRef}
+        className="relative overflow-hidden bg-background pt-8 pb-6 lg:pt-14 lg:pb-10"
+      >
         <div className="auvynt-container">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8">
             {/* Left Copy & Actions */}
             <div className="flex flex-col items-start gap-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-medium text-foreground/85">
+              <div
+                data-hero-reveal
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-medium text-foreground/85"
+              >
                 <span
-                  className="auvynt-status-dot size-2 rounded-full bg-[#63dc38]"
+                  className="auvynt-status-dot size-2 rounded-full bg-[var(--auvynt-green)]"
                   aria-hidden="true"
                 />
                 <span>A new way to experience more</span>
               </div>
 
-              <h1 className="text-[clamp(2.75rem,1.8rem+3.4vw,4.75rem)] font-bold leading-[1.02] tracking-[-0.04em] text-foreground">
+              <h1
+                data-hero-reveal
+                className="text-[clamp(2.75rem,1.8rem+3.4vw,4.75rem)] font-bold leading-[1.02] tracking-[-0.04em] text-foreground"
+              >
                 Discover.
                 <br />
                 Connect.
                 <br />
-                <span className="text-[#56cf2c]">Experience.</span>
+                <span className="text-[var(--auvynt-green-ink)]">
+                  Experience.
+                </span>
               </h1>
 
-              <p className="max-w-[44ch] text-base leading-relaxed text-muted-foreground sm:text-[17px]">
+              <p
+                data-hero-reveal
+                className="max-w-[44ch] text-base leading-relaxed text-muted-foreground sm:text-[17px]"
+              >
                 From unforgettable events to immersive watch parties, gifting
                 and more — Auvynt brings the best of your world, all in one
                 place.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              <div
+                data-hero-reveal
+                className="flex flex-wrap items-center gap-4 pt-1"
+              >
                 <Button
                   type="button"
                   onClick={() => openAuthModal("signup")}
-                  className="h-11 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-none hover:bg-foreground/85"
+                  className="h-11 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/90"
                 >
                   Get Started Free
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -267,7 +355,10 @@ export function LandingPageClient() {
 
             {/* Right 3D Ribbon Artwork */}
             <div className="relative flex items-center justify-center lg:justify-end">
-              <div className="w-full max-w-[560px] overflow-hidden rounded-2xl bg-background">
+              <div
+                ref={sculptureRef}
+                className="hero-sculpture-frame w-full max-w-[560px] overflow-hidden will-change-transform"
+              >
                 <Image
                   src="/images/hero-ribbon.jpg"
                   alt="Sleek twisted black and green metallic ribbon sculpture representing Auvynt"
@@ -275,7 +366,7 @@ export function LandingPageClient() {
                   height={840}
                   priority
                   fetchPriority="high"
-                  className="h-auto w-full object-contain"
+                  className="h-auto w-full rounded-2xl object-contain"
                 />
               </div>
             </div>
@@ -302,15 +393,25 @@ export function LandingPageClient() {
       >
         <div className="auvynt-container">
           <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
-            {PILLARS.map((pillar) => {
+            {PILLARS.map((pillar, idx) => {
               const Icon = pillar.icon;
               return (
-                <li key={pillar.title}>
+                <motion.li
+                  key={pillar.title}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: 0.4,
+                    delay: idx * 0.05,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
                   <Link
                     href={pillar.href}
-                    className="group flex flex-col items-center rounded-2xl border border-transparent px-3 py-4 text-center transition-colors hover:border-border hover:bg-[#f7f8f7]"
+                    className="group flex flex-col items-center rounded-2xl border border-transparent px-3 py-4 text-center transition-colors hover:border-border hover:bg-[var(--auvynt-surface)]"
                   >
-                    <span className="mb-3 flex size-10 items-center justify-center rounded-xl border border-border bg-background text-foreground transition-colors group-hover:border-foreground/30">
+                    <span className="mb-3 flex size-10 items-center justify-center rounded-xl border border-border bg-background text-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:border-foreground/30">
                       <Icon
                         className="size-5"
                         strokeWidth={1.6}
@@ -324,7 +425,7 @@ export function LandingPageClient() {
                       {pillar.description}
                     </span>
                   </Link>
-                </li>
+                </motion.li>
               );
             })}
           </ul>
@@ -337,7 +438,13 @@ export function LandingPageClient() {
         className="border-t border-border/60 bg-background py-16 lg:py-24"
       >
         <div className="auvynt-container">
-          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[0.34fr_1fr] lg:gap-12">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[0.34fr_1fr] lg:gap-12"
+          >
             {/* Left Intro Column */}
             <div className="flex flex-col items-start gap-4 lg:pt-2">
               <h2
@@ -485,8 +592,8 @@ export function LandingPageClient() {
                           className={cn(
                             "block h-1.5 rounded-full transition-all",
                             active
-                              ? "w-5 bg-[#56cf2c] ring-1 ring-[#399e17]/40"
-                              : "w-1.5 bg-foreground/20 hover:bg-foreground/40"
+                              ? "w-5 bg-[var(--auvynt-green-ink)] ring-1 ring-[var(--auvynt-green-ink)]/40"
+                              : "w-1.5 bg-foreground/25 hover:bg-foreground/45"
                           )}
                         />
                       </button>
@@ -518,17 +625,23 @@ export function LandingPageClient() {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* 4. eCINEMA SHOWCASE SECTION */}
       <section
         aria-labelledby="ecinema-heading"
-        className="border-y border-border/70 bg-[#f7f8f7] py-16 lg:py-24"
+        className="border-y border-border/70 bg-[var(--auvynt-surface)] py-16 lg:py-24"
       >
         <div className="auvynt-container">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.22fr_0.78fr] lg:gap-14">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.22fr_0.78fr] lg:gap-14"
+          >
             {/* Left Tablet Device Showcase */}
             <div className="relative flex flex-col gap-3 sm:pl-14">
               {/* Left Feature Pill Overlay Controls */}
@@ -537,9 +650,10 @@ export function LandingPageClient() {
                   const Icon = mode.icon;
                   const active = activeCinemaMode === mode.id;
                   return (
-                    <button
+                    <motion.button
                       key={mode.id}
                       type="button"
+                      whileTap={{ scale: 0.97 }}
                       aria-pressed={active}
                       onClick={() => setActiveCinemaMode(mode.id)}
                       className={cn(
@@ -560,13 +674,13 @@ export function LandingPageClient() {
                         <Icon className="size-3" aria-hidden="true" />
                       </span>
                       <span>{mode.label}</span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
 
               {/* Flat Matte Hardware Tablet Frame (no drop shadows) */}
-              <div className="overflow-hidden rounded-[22px] border-[7px] border-[#141614] bg-[#0a0b0a] text-white">
+              <div className="overflow-hidden rounded-[22px] border-[7px] border-[#191c19] bg-[#0a0b0a] text-white">
                 <div className="grid grid-cols-1 md:grid-cols-[1.55fr_0.95fr]">
                   {/* Video Screen Area */}
                   <div className="relative aspect-video bg-[#0d0f0d] md:aspect-auto md:min-h-[300px]">
@@ -707,7 +821,7 @@ export function LandingPageClient() {
             <div className="flex flex-col items-start gap-5">
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1 text-xs font-medium text-foreground">
                 <span
-                  className="auvynt-status-dot size-2 rounded-full bg-[#63dc38]"
+                  className="auvynt-status-dot size-2 rounded-full bg-[var(--auvynt-green)]"
                   aria-hidden="true"
                 />
                 <span>eCinema</span>
@@ -719,7 +833,9 @@ export function LandingPageClient() {
               >
                 Watch. Chat. Share.
                 <br />
-                <span className="text-[#56cf2c]">Together.</span>
+                <span className="text-[var(--auvynt-green-ink)]">
+                  Together.
+                </span>
               </h2>
 
               <p className="max-w-[40ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -736,7 +852,7 @@ export function LandingPageClient() {
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Button>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -773,7 +889,8 @@ export function LandingPageClient() {
         >
           <path
             d="M276 24C198 42 132 118 148 256"
-            stroke="#0a0b0a"
+            stroke="currentColor"
+            className="text-foreground"
             strokeWidth="6"
             strokeLinecap="round"
           />
@@ -784,14 +901,22 @@ export function LandingPageClient() {
           />
         </svg>
 
-        <div className="auvynt-container relative z-10 flex flex-col items-center text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="auvynt-container relative z-10 flex flex-col items-center text-center"
+        >
           <h2
             id="closing-cta-heading"
             className="text-[clamp(1.85rem,1.35rem+1.8vw,2.85rem)] font-bold leading-[1.12] tracking-[-0.03em] text-foreground"
           >
             More Than Just Events.
             <br />
-            <span className="text-[#56cf2c]">A World of Possibilities.</span>
+            <span className="text-[var(--auvynt-green-ink)]">
+              A World of Possibilities.
+            </span>
           </h2>
 
           <p className="mt-3 max-w-[52ch] text-sm text-muted-foreground sm:text-base">
@@ -806,7 +931,7 @@ export function LandingPageClient() {
             Get Started Free
             <ArrowRight className="size-4" aria-hidden="true" />
           </Button>
-        </div>
+        </motion.div>
       </section>
 
       {/* Watch Intro Modal */}
@@ -864,7 +989,7 @@ export function LandingPageClient() {
                 render={
                   <Link href="/explore" onClick={() => setIntroOpen(false)} />
                 }
-                className="rounded-full bg-foreground text-background"
+                className="rounded-full bg-primary text-primary-foreground"
               >
                 Explore Experiences
                 <ArrowRight className="size-4" aria-hidden="true" />

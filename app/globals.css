@@ -2,8 +2,6 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -38,32 +36,136 @@
 }
 
 :root {
-  color-scheme: light;
-  --background: #ffffff;
-  --foreground: #0a0b0a;
-  --card: #ffffff;
-  --card-foreground: #0a0b0a;
-  --popover: #ffffff;
-  --popover-foreground: #0a0b0a;
-  --primary: #0a0b0a;
-  --primary-foreground: #ffffff;
-  --secondary: #f4f5f4;
-  --secondary-foreground: #0a0b0a;
-  --muted: #f4f5f4;
-  --muted-foreground: #59605b;
-  --accent: #edf9e8;
-  --accent-foreground: #14360a;
-  --destructive: #c92a2a;
-  --border: #e4e6e4;
-  --input: #d2d6d2;
-  --ring: #0a0b0a;
+  /* Follow system preference by default; mirror <meta name="color-scheme"> override */
+  color-scheme: light dark;
+
   --radius: 0.75rem;
 
-  /* Auvynt brand tokens */
-  --auvynt-green: #63dc38;
-  --auvynt-green-ink: #399e17;
-  --auvynt-surface: #f7f8f7;
+  /* Raw Light / Dark Palette Tokens */
+  --bg-light: #ffffff;
+  --bg-dark: #0a0b0a;
+  --fg-light: #0a0b0a;
+  --fg-dark: #f4f6f4;
+
+  --card-light: #ffffff;
+  --card-dark: #111311;
+
+  --secondary-light: #f4f5f4;
+  --secondary-dark: #191c19;
+
+  --muted-fg-light: #59605b;
+  --muted-fg-dark: #9ca39e;
+
+  --accent-light: #edf9e8;
+  --accent-dark: #162912;
+  --accent-fg-light: #14360a;
+  --accent-fg-dark: #8ee86c;
+
+  --destructive-light: #c92a2a;
+  --destructive-dark: #ef5350;
+
+  --border-light: #e4e6e4;
+  --border-dark: #252925;
+  --input-light: #d2d6d2;
+  --input-dark: #313631;
+
+  --surface-light: #f7f8f7;
+  --surface-dark: #111311;
+
+  --green-light: #63dc38;
+  --green-dark: #63dc38;
+  --green-ink-light: #48be20;
+  --green-ink-dark: #6ee444;
+
+  /* Fallback defaults (light) */
+  --background: var(--bg-light);
+  --foreground: var(--fg-light);
+  --card: var(--card-light);
+  --card-foreground: var(--fg-light);
+  --popover: var(--card-light);
+  --popover-foreground: var(--fg-light);
+  --primary: var(--fg-light);
+  --primary-foreground: var(--bg-light);
+  --secondary: var(--secondary-light);
+  --secondary-foreground: var(--fg-light);
+  --muted: var(--secondary-light);
+  --muted-foreground: var(--muted-fg-light);
+  --accent: var(--accent-light);
+  --accent-foreground: var(--accent-fg-light);
+  --destructive: var(--destructive-light);
+  --border: var(--border-light);
+  --input: var(--input-light);
+  --ring: var(--fg-light);
+  --auvynt-green: var(--green-light);
+  --auvynt-green-ink: var(--green-ink-light);
+  --auvynt-surface: var(--surface-light);
   --auvynt-obsidian: #0a0b0a;
+  --scrollbar-track: #f1f2f1;
+  --scrollbar-thumb: #6f7571;
+
+  /* Media query fallback for browsers without light-dark() */
+  @media (prefers-color-scheme: dark) {
+    --background: var(--bg-dark);
+    --foreground: var(--fg-dark);
+    --card: var(--card-dark);
+    --card-foreground: var(--fg-dark);
+    --popover: var(--card-dark);
+    --popover-foreground: var(--fg-dark);
+    --primary: var(--fg-dark);
+    --primary-foreground: var(--bg-dark);
+    --secondary: var(--secondary-dark);
+    --secondary-foreground: var(--fg-dark);
+    --muted: var(--secondary-dark);
+    --muted-foreground: var(--muted-fg-dark);
+    --accent: var(--accent-dark);
+    --accent-foreground: var(--accent-fg-dark);
+    --destructive: var(--destructive-dark);
+    --border: var(--border-dark);
+    --input: var(--input-dark);
+    --ring: var(--fg-dark);
+    --auvynt-green-ink: var(--green-ink-dark);
+    --auvynt-surface: var(--surface-dark);
+    --scrollbar-track: #141614;
+    --scrollbar-thumb: #6a706c;
+  }
+
+  /* Modern light-dark() token mapping */
+  @supports (color: light-dark(white, black)) {
+    --background: light-dark(var(--bg-light), var(--bg-dark));
+    --foreground: light-dark(var(--fg-light), var(--fg-dark));
+    --card: light-dark(var(--card-light), var(--card-dark));
+    --card-foreground: light-dark(var(--fg-light), var(--fg-dark));
+    --popover: light-dark(var(--card-light), var(--card-dark));
+    --popover-foreground: light-dark(var(--fg-light), var(--fg-dark));
+    --primary: light-dark(var(--fg-light), var(--fg-dark));
+    --primary-foreground: light-dark(var(--bg-light), var(--bg-dark));
+    --secondary: light-dark(var(--secondary-light), var(--secondary-dark));
+    --secondary-foreground: light-dark(var(--fg-light), var(--fg-dark));
+    --muted: light-dark(var(--secondary-light), var(--secondary-dark));
+    --muted-foreground: light-dark(var(--muted-fg-light), var(--muted-fg-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-foreground: light-dark(var(--accent-fg-light), var(--accent-fg-dark));
+    --destructive: light-dark(var(--destructive-light), var(--destructive-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --input: light-dark(var(--input-light), var(--input-dark));
+    --ring: light-dark(var(--fg-light), var(--fg-dark));
+    --auvynt-green: light-dark(var(--green-light), var(--green-dark));
+    --auvynt-green-ink: light-dark(var(--green-ink-light), var(--green-ink-dark));
+    --auvynt-surface: light-dark(var(--surface-light), var(--surface-dark));
+    --scrollbar-track: light-dark(#f1f2f1, #141614);
+    --scrollbar-thumb: light-dark(#6f7571, #6a706c);
+  }
+
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  accent-color: var(--auvynt-green-ink);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
 }
 
 @layer base {
@@ -128,6 +230,48 @@
   padding: 0 !important;
   border: 0 !important;
   white-space: nowrap !important;
+}
+
+/* Theme toggle icon visibility (works cleanly before hydration and across system/override states) */
+.theme-icon-moon {
+  display: inline-block;
+}
+.theme-icon-sun {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-moon {
+    display: none;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-sun {
+    display: inline-block;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-moon {
+  display: none;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-sun {
+  display: inline-block;
+}
+
+/* Hero sculpture gallery pedestal in dark mode so pure-white studio art sits cleanly */
+.hero-sculpture-frame {
+  background-color: #ffffff;
+  border-radius: 1.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .hero-sculpture-frame {
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .hero-sculpture-frame {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
 }
 
 /* Native dialog scroll containment */
