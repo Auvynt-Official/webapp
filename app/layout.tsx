@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuvyntProvider } from "@/components/auvynt/auvynt-provider";
-import { SiteHeader } from "@/components/auvynt/site-header";
-import { SiteFooter } from "@/components/auvynt/site-footer";
+import { AppShell } from "@/components/auvynt/app-shell";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -50,11 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to main content
         </a>
         <AuvyntProvider>
-          <SiteHeader />
-          <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-            {children}
-          </main>
-          <SiteFooter />
+          <AppShell>{children}</AppShell>
         </AuvyntProvider>
       </body>
     </html>

@@ -199,20 +199,10 @@ export function EventDetailClient({ slug }: { slug: string }) {
                 {isRegistered && event.joinUrl && (
                   <Button
                     variant="outline"
-                    render={
-                      event.joinUrl.startsWith("/") ? (
-                        <Link href={event.joinUrl} />
-                      ) : (
-                        <a
-                          href={event.joinUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        />
-                      )
-                    }
+                    render={<Link href={event.joinUrl} />}
                     className="h-11 w-full rounded-full border-border shadow-none"
                   >
-                    Open Event Destination
+                    Enter Live Destination
                     <ExternalLink className="size-3.5" aria-hidden="true" />
                   </Button>
                 )}

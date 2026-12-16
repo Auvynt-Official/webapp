@@ -146,7 +146,7 @@ export function SearchDialog() {
                     {matchedRooms.slice(0, 2).map((room) => (
                       <li key={room.id}>
                         <Link
-                          href="/ecinema"
+                          href={`/ecinema/room/${room.id}`}
                           onClick={() => setSearchOpen(false)}
                           className="flex items-center justify-between rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted"
                         >

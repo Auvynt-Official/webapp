@@ -256,24 +256,6 @@
   display: inline-block;
 }
 
-/* Hero sculpture gallery pedestal in dark mode so pure-white studio art sits cleanly */
-.hero-sculpture-frame {
-  background-color: #ffffff;
-  border-radius: 1.5rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .hero-sculpture-frame {
-    padding: 0.75rem;
-    border: 1px solid var(--border);
-  }
-}
-
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .hero-sculpture-frame {
-  padding: 0.75rem;
-  border: 1px solid var(--border);
-}
-
 /* Native dialog scroll containment */
 dialog:modal {
   overscroll-behavior: contain;

@@ -357,16 +357,16 @@ export function LandingPageClient() {
             <div className="relative flex items-center justify-center lg:justify-end">
               <div
                 ref={sculptureRef}
-                className="hero-sculpture-frame w-full max-w-[560px] overflow-hidden will-change-transform"
+                className="w-full max-w-[560px] will-change-transform"
               >
                 <Image
-                  src="/images/hero-ribbon.jpg"
+                  src="/images/hero-ribbon.png"
                   alt="Sleek twisted black and green metallic ribbon sculpture representing Auvynt"
-                  width={1120}
-                  height={840}
+                  width={1152}
+                  height={864}
                   priority
                   fetchPriority="high"
-                  className="h-auto w-full rounded-2xl object-contain"
+                  className="h-auto w-full object-contain"
                 />
               </div>
             </div>

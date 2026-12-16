@@ -321,8 +321,15 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "")}-${Date.now().toString().slice(-4)}`;
+      const needsLiveRoom = payload.format !== "In-Person";
+      const roomId = `room-evt-${Date.now().toString().slice(-5)}`;
+      const resolvedJoinUrl = needsLiveRoom
+        ? `/ecinema/room/${roomId}`
+        : payload.joinUrl;
+
       const newEvent: AuvyntEvent = {
         ...payload,
+        joinUrl: resolvedJoinUrl,
         id: `evt-${Date.now()}`,
         slug,
         attendingCount: 1,
@@ -330,9 +337,58 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
         featured: false,
         status: "published",
       };
+
+      const newRoom: WatchRoom | null = needsLiveRoom
+        ? {
+            id: roomId,
+            title: payload.title,
+            contentType: "movie",
+            hostName: payload.organizer,
+            hostHandle: payload.organizerHandle,
+            sourceLabel: `${payload.format} Event Room`,
+            access: "Public",
+            viewerCount: 1,
+            isLive: true,
+            isPlaying: true,
+            progressSeconds: 0,
+            durationSeconds: 3600,
+            posterImage: payload.coverImage,
+            participants: [
+              {
+                id: "self",
+                name: payload.organizer,
+                handle: payload.organizerHandle,
+                initials: payload.organizer
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((p) => p[0]?.toUpperCase() ?? "")
+                  .join("") || "OR",
+                role: "Host",
+                canControlPlayback: true,
+                micEnabled: true,
+                camEnabled: true,
+                isSpeaking: false,
+              },
+            ],
+            messages: [
+              {
+                id: `msg-${Date.now()}`,
+                authorId: "self",
+                author: payload.organizer,
+                handle: payload.organizerHandle,
+                initials: "OR",
+                text: `Welcome to ${payload.title}!`,
+                timestamp: "Now",
+              },
+            ],
+            privateChats: {},
+          }
+        : null;
+
       updateStore((prev) => ({
         ...prev,
         events: [newEvent, ...prev.events],
+        rooms: newRoom ? [newRoom, ...prev.rooms] : prev.rooms,
         registeredEventIds: [newEvent.id, ...prev.registeredEventIds],
         notifications: [
           {
