@@ -17,13 +17,7 @@ export default function ECinemaRoomPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex h-dvh w-full items-center justify-center bg-[#0a0b0a] text-sm text-white/70">
-          Joining eCinema room...
-        </div>
-      }
-    >
+    <Suspense fallback={<div className="h-dvh w-full bg-[#0a0b0a]" />}>
       <RoomLoader params={params} />
     </Suspense>
   );

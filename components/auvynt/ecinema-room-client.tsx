@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  ChevronDown,
+  ChevronUp,
   Check,
   Copy,
   Eye,
@@ -14,9 +16,12 @@ import {
   Gamepad2,
   LayoutGrid,
   Lock,
+  Maximize2,
   MessageSquare,
   Mic,
   MicOff,
+  MoreHorizontal,
+  Minimize2,
   Pause,
   PhoneOff,
   Play,
@@ -68,24 +73,72 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
   const room = rooms.find((r) => r.id === roomId) ?? rooms[0] ?? null;
 
   const [drawerOpen, setDrawerOpen] = useState(true);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>("room");
   const [viewMode, setViewMode] = useState<"stage" | "grid">("stage");
+  const [participantsVisible, setParticipantsVisible] = useState(false);
+  const [controlsTucked, setControlsTucked] = useState(false);
+  const [moreControlsOpen, setMoreControlsOpen] = useState(false);
+  const [tuckedControlPosition, setTuckedControlPosition] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
   const [privatePeerId, setPrivatePeerId] = useState<string>("");
   const [chatText, setChatText] = useState("");
   const [privateText, setPrivateText] = useState("");
   const [masterVolume, setMasterVolume] = useState(80);
   const [muted, setMuted] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Interactive game mode state
   const [gameScore, setGameScore] = useState(1240);
   const [targetPos, setTargetPos] = useState({ x: 52, y: 45 });
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<HTMLDivElement>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
+  const tuckControlRef = useRef<HTMLButtonElement>(null);
   const chatInputId = useId();
   const privateInputId = useId();
   const seekSliderId = useId();
   const volumeSliderId = useId();
+  const moreControlsId = useId();
+
+  useEffect(() => {
+    const syncFullscreenState = () => {
+      setIsFullscreen(document.fullscreenElement === roomRef.current);
+    };
+    document.addEventListener("fullscreenchange", syncFullscreenState);
+    return () =>
+      document.removeEventListener("fullscreenchange", syncFullscreenState);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const roomElement = roomRef.current;
+    if (!roomElement) return;
+    try {
+      if (document.fullscreenElement === roomElement) {
+        await document.exitFullscreen();
+      } else {
+        await roomElement.requestFullscreen();
+      }
+    } catch {
+      // Keep the room usable when fullscreen is unavailable or denied.
+    }
+  };
+
+  const tuckControls = () => {
+    const bounds = tuckControlRef.current?.getBoundingClientRect();
+    if (bounds) {
+      setTuckedControlPosition({
+        x: (bounds.left + bounds.width / 2) / window.innerWidth,
+        y: (bounds.top + bounds.height / 2) / window.innerHeight,
+      });
+    }
+    setMoreControlsOpen(false);
+    setControlsTucked(true);
+  };
 
   const selfParticipant = room?.participants.find((p) => p.id === "self");
   const otherParticipants =
@@ -203,16 +256,25 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
   };
 
   const toggleDrawerTab = (tab: DrawerTab) => {
-    if (drawerOpen && drawerTab === tab) {
+    const isMobile = window.matchMedia("(max-width: 1023px)").matches;
+    const isOpen = isMobile ? mobileDrawerOpen : drawerOpen;
+    if (isOpen && drawerTab === tab) {
       setDrawerOpen(false);
+      setMobileDrawerOpen(false);
     } else {
       setDrawerTab(tab);
       setDrawerOpen(true);
+      setMobileDrawerOpen(true);
     }
   };
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#0a0b0a] text-white">
+    <div
+      ref={roomRef}
+      className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#0a0b0a] text-white"
+    >
+      {!isFullscreen && (
+        <>
       {/* TOP ROOM STUDIO HEADER */}
       <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/10 px-4">
         <div className="flex min-w-0 items-center gap-3">
@@ -297,20 +359,54 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
           </Link>
         </div>
       </header>
+        </>
+      )}
 
       {/* MAIN MEET / ZOOM WORKSPACE */}
-      <div className="flex min-h-0 flex-1 gap-3 p-3">
+      <motion.div
+        initial={false}
+        animate={{
+          paddingBottom: isFullscreen ? 0 : controlsTucked ? 64 : 80,
+        }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        className={cn(
+          "flex min-h-0",
+          isFullscreen
+            ? "absolute inset-0 gap-0 p-0"
+            : "relative flex-1 gap-3 p-3"
+        )}
+      >
         {/* LEFT/CENTER STAGE AREA */}
-        <div ref={stageRef} className="flex min-w-0 flex-1 flex-col gap-3">
+        <div
+          ref={stageRef}
+          className={cn(
+            "flex min-w-0 flex-col",
+            isFullscreen
+              ? "absolute inset-0"
+              : "relative flex-1 gap-3"
+          )}
+        >
           {viewMode === "stage" ? (
             <>
               {/* FULL-THEATRE SCREENING / GAME STAGE */}
-              <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0d0f0d]">
+              <motion.div
+                ref={playerRef}
+                layout
+                transition={{ layout: { duration: 0.32, ease: [0.22, 1, 0.36, 1] } }}
+                className={cn(
+                  "relative flex w-full flex-none flex-col overflow-hidden border border-white/10 bg-[#0d0f0d] transition-[aspect-ratio] duration-300",
+                  isFullscreen
+                    ? "h-full w-full max-h-none aspect-auto rounded-none border-0"
+                    : controlsTucked
+                      ? "max-h-full aspect-[1.7/1] rounded-2xl"
+                      : "max-h-full aspect-video rounded-2xl"
+                )}
+              >
                 <Image
                   src={room.posterImage}
                   alt={room.title}
                   fill
-                  priority
+                  preload
                   sizes="80vw"
                   className={cn(
                     "object-cover transition-opacity duration-300",
@@ -386,7 +482,7 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
                 )}
 
                 {/* Integrated Bottom Seek & Volume Bar */}
-                <div className="relative z-20 mt-auto space-y-2 border-t border-white/10 bg-[#0a0b0a]/85 px-4 py-2.5">
+                <div className="absolute inset-x-3 bottom-3 z-20 mx-auto max-w-3xl space-y-2 rounded-2xl border border-white/15 bg-[#090b09]/75 px-4 py-3 shadow-2xl shadow-black/30 backdrop-blur-xl sm:inset-x-5 sm:bottom-5">
                   <div className="flex items-center gap-3">
                     <span className="w-12 font-mono text-[11px] text-white/75">
                       {formatClock(room.progressSeconds)}
@@ -491,13 +587,34 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
                           ? `• Auto-duck ${audioSettings.duckTargetPercent}%`
                           : "• Ducking off"}
                       </span>
+                      <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        aria-label={
+                          isFullscreen ? "Exit fullscreen" : "Enter fullscreen"
+                        }
+                        className="flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20"
+                      >
+                        {isFullscreen ? (
+                          <Minimize2 className="size-3.5" aria-hidden="true" />
+                        ) : (
+                          <Maximize2 className="size-3.5" aria-hidden="true" />
+                        )}
+                      </button>
                     </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
 
               {/* BOTTOM FILMSTRIP: VOICE & VIDEO TILES */}
-              <div className="grid h-28 shrink-0 grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <AnimatePresence initial={false}>
+                {participantsVisible && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 8 }}
+                className="absolute bottom-24 left-3 z-20 grid w-[min(520px,calc(100%-1.5rem))] grid-cols-2 gap-2 sm:left-5 sm:grid-cols-4"
+              >
                 {room.participants.map((p) => {
                   const speaking = p.isSpeaking && p.micEnabled;
                   return (
@@ -505,7 +622,7 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
                       key={p.id}
                       layout
                       className={cn(
-                        "relative flex flex-col justify-between overflow-hidden rounded-xl border p-2.5 transition-colors",
+                        "relative flex h-20 flex-col justify-between overflow-hidden rounded-xl border p-2.5 transition-colors sm:h-24",
                         speaking
                           ? "border-[#63dc38] bg-[#111b0f]"
                           : "border-white/10 bg-[#141614]"
@@ -586,7 +703,9 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
                     </motion.div>
                   );
                 })}
-              </div>
+              </motion.div>
+                )}
+              </AnimatePresence>
             </>
           ) : (
             /* GOOGLE MEET / ZOOM PARTICIPANTS GRID VIEW */
@@ -680,7 +799,14 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 16 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-x-3 top-16 bottom-20 z-30 flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#121412] lg:static lg:inset-auto lg:z-auto lg:h-full lg:w-[340px] lg:shrink-0"
+              className={cn(
+                "z-30 flex flex-col overflow-hidden border border-white/10 bg-[#121412]/95 shadow-2xl shadow-black/40 backdrop-blur-xl",
+                drawerOpen ? "lg:flex" : "lg:hidden",
+                mobileDrawerOpen ? "flex" : "hidden",
+                isFullscreen
+                  ? "fixed inset-x-3 top-3 bottom-20 rounded-2xl sm:inset-x-auto sm:right-3 sm:w-[min(360px,calc(100vw-1.5rem))]"
+                  : "fixed inset-x-3 top-16 bottom-24 rounded-2xl sm:inset-x-auto sm:right-4 sm:w-[min(360px,calc(100vw-2rem))] lg:static lg:h-auto lg:w-[360px] lg:shrink-0"
+              )}
             >
               <div className="flex items-center justify-between border-b border-white/10 p-2">
                 <div
@@ -727,7 +853,10 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
                 <button
                   type="button"
                   aria-label="Close side panel"
-                  onClick={() => setDrawerOpen(false)}
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    setMobileDrawerOpen(false);
+                  }}
                   className="ml-1 flex size-8 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
                 >
                   <X className="size-4" aria-hidden="true" />
@@ -988,18 +1117,32 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
             </motion.aside>
           )}
         </AnimatePresence>
-      </div>
+      </motion.div>
 
       {/* BOTTOM GOOGLE MEET / ZOOM CONTROL DOCK */}
-      <footer className="flex h-16 shrink-0 items-center justify-between gap-4 border-t border-white/10 bg-[#0d0f0d] px-4">
-        <div className="hidden items-center gap-3 text-xs text-white/70 md:flex">
-          <span className="font-mono">{formatClock(room.progressSeconds)}</span>
-          <span>•</span>
-          <span className="truncate max-w-44">{room.title}</span>
-        </div>
+      {controlsTucked ? (
+        <button
+          type="button"
+          aria-label="Reveal call controls"
+          onClick={() => setControlsTucked(false)}
+          style={{
+            left: `${(tuckedControlPosition?.x ?? 0.5) * 100}vw`,
+            top: `${(tuckedControlPosition?.y ?? 0.9) * 100}vh`,
+          }}
+          className="fixed z-40 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#111411]/90 text-white/80 shadow-2xl shadow-black/50 ring-1 ring-white/5 backdrop-blur-xl transition-colors hover:text-white"
+        >
+          <ChevronUp className="size-4" aria-hidden="true" />
+        </button>
+      ) : (
+      <footer
+        className={cn(
+          "fixed left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-[#111411]/90 px-3 py-2 shadow-[0_16px_48px_rgba(0,0,0,0.55)] ring-1 ring-white/5 backdrop-blur-2xl lg:left-[calc(50%_-_180px)]",
+          isFullscreen ? "top-3 bottom-auto" : "top-auto bottom-3"
+        )}
+      >
 
         {/* Center Call Controls */}
-        <div className="mx-auto flex items-center gap-2">
+        <div className="flex items-center justify-center gap-2">
           {selfParticipant && (
             <>
               <button
@@ -1009,6 +1152,7 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
                     ? "Mute microphone"
                     : "Unmute microphone"
                 }
+                title={selfParticipant.micEnabled ? "Mute" : "Unmute"}
                 onClick={() => toggleParticipantMic(room.id, "self")}
                 className={cn(
                   "flex size-10 items-center justify-center rounded-full border transition-colors",
@@ -1031,6 +1175,7 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
                     ? "Turn off camera"
                     : "Turn on camera"
                 }
+                title={selfParticipant.camEnabled ? "Camera off" : "Camera on"}
                 onClick={() => toggleParticipantCam(room.id, "self")}
                 className={cn(
                   "flex size-10 items-center justify-center rounded-full border transition-colors",
@@ -1046,46 +1191,13 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={() => toggleParticipantSpeaking(room.id, "self")}
-                className={cn(
-                  "h-10 rounded-full border px-4 text-xs font-semibold transition-colors",
-                  selfParticipant.isSpeaking
-                    ? "border-[#63dc38] bg-[#63dc38] text-[#0a0b0a]"
-                    : "border-white/15 bg-white/10 text-white hover:bg-white/20"
-                )}
-              >
-                {selfParticipant.isSpeaking ? "Talking..." : "Push to Talk"}
-              </button>
             </>
           )}
-
-          <span className="mx-1 hidden h-5 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
-
-          <button
-            type="button"
-            aria-label={
-              viewMode === "stage"
-                ? "Switch to participant grid view"
-                : "Switch to stage view"
-            }
-            onClick={() =>
-              setViewMode((v) => (v === "stage" ? "grid" : "stage"))
-            }
-            className={cn(
-              "flex size-10 items-center justify-center rounded-full border transition-colors",
-              viewMode === "grid"
-                ? "border-[#63dc38] bg-[#63dc38]/20 text-[#63dc38]"
-                : "border-white/15 bg-white/10 text-white hover:bg-white/20"
-            )}
-          >
-            <LayoutGrid className="size-4" aria-hidden="true" />
-          </button>
 
           <button
             type="button"
             aria-label="Toggle Room Chat"
+            title="Room chat"
             onClick={() => toggleDrawerTab("room")}
             className={cn(
               "flex size-10 items-center justify-center rounded-full border transition-colors",
@@ -1099,47 +1211,117 @@ export function ECinemaRoomClient({ roomId }: { roomId: string }) {
 
           <button
             type="button"
-            aria-label="Toggle Private Chat"
-            onClick={() => toggleDrawerTab("private")}
+            aria-label="More call controls"
+            aria-expanded={moreControlsOpen}
+            aria-controls={moreControlsId}
+            title="More controls"
+            onClick={() => setMoreControlsOpen((open) => !open)}
             className={cn(
               "flex size-10 items-center justify-center rounded-full border transition-colors",
-              drawerOpen && drawerTab === "private"
-                ? "border-[#63dc38] bg-[#63dc38]/20 text-[#63dc38]"
+              moreControlsOpen
+                ? "border-[#63dc38]/50 bg-[#63dc38]/15 text-[#a4f28b]"
                 : "border-white/15 bg-white/10 text-white hover:bg-white/20"
             )}
           >
-            <Lock className="size-4" aria-hidden="true" />
+            <MoreHorizontal className="size-5" aria-hidden="true" />
           </button>
+
+          <AnimatePresence>
+            {moreControlsOpen && (
+              <motion.div
+                id={moreControlsId}
+                initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                className={cn(
+                  "absolute left-1/2 grid w-[min(18rem,calc(100vw-1.5rem))] -translate-x-1/2 grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#121512]/95 p-3 shadow-2xl shadow-black/50 backdrop-blur-xl",
+                  isFullscreen ? "top-full mt-3" : "bottom-full mb-3"
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleParticipantSpeaking(room.id, "self");
+                    setMoreControlsOpen(false);
+                  }}
+                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left text-xs text-white/85 transition-colors hover:bg-white/10"
+                >
+                  <Mic className="size-4 text-white/65" aria-hidden="true" />
+                  Push to talk
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode((mode) => (mode === "stage" ? "grid" : "stage"));
+                    setMoreControlsOpen(false);
+                  }}
+                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left text-xs text-white/85 transition-colors hover:bg-white/10"
+                >
+                  <LayoutGrid className="size-4 text-white/65" aria-hidden="true" />
+                  {viewMode === "stage" ? "Participant grid" : "Movie stage"}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={participantsVisible}
+                  onClick={() => {
+                    setParticipantsVisible((visible) => !visible);
+                    setMoreControlsOpen(false);
+                  }}
+                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left text-xs text-white/85 transition-colors hover:bg-white/10"
+                >
+                  <Users className="size-4 text-white/65" aria-hidden="true" />
+                  {participantsVisible ? "Hide attendees" : "Show attendees"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleDrawerTab("private");
+                    setMoreControlsOpen(false);
+                  }}
+                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left text-xs text-white/85 transition-colors hover:bg-white/10"
+                >
+                  <Lock className="size-4 text-white/65" aria-hidden="true" />
+                  Private chat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleDrawerTab("people");
+                    setMoreControlsOpen(false);
+                  }}
+                  className="col-span-2 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left text-xs text-white/85 transition-colors hover:bg-white/10"
+                >
+                  <Sliders className="size-4 text-white/65" aria-hidden="true" />
+                  People and playback access
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <button
             type="button"
-            aria-label="Toggle People & Playback Controls"
-            onClick={() => toggleDrawerTab("people")}
-            className={cn(
-              "flex size-10 items-center justify-center rounded-full border transition-colors",
-              drawerOpen && drawerTab === "people"
-                ? "border-[#63dc38] bg-[#63dc38]/20 text-[#63dc38]"
-                : "border-white/15 bg-white/10 text-white hover:bg-white/20"
-            )}
+            ref={tuckControlRef}
+            aria-label="Tuck call controls"
+            title="Hide controls"
+            onClick={tuckControls}
+            className="flex size-10 items-center justify-center rounded-full text-white/65 transition-colors hover:bg-white/10 hover:text-white"
           >
-            <Users className="size-4" aria-hidden="true" />
+            <ChevronDown className="size-4" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             aria-label="Leave eCinema room"
+            title="Leave room"
             onClick={() => router.push("/ecinema")}
-            className="ml-1 inline-flex h-10 items-center gap-2 rounded-full bg-[#e03131] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#c92a2a]"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#e03131] text-white transition-colors hover:bg-[#c92a2a]"
           >
             <PhoneOff className="size-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Leave</span>
           </button>
         </div>
 
-        <div className="hidden text-xs text-white/60 md:block">
-          {room.participants.length} in call
-        </div>
       </footer>
+      )}
     </div>
   );
 }
