@@ -185,6 +185,147 @@ export function LandingPageClient() {
     };
   }, []);
 
+  // Diffusing aurora ink blooms follow pointer movement across the page.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    Object.assign(canvas.style, {
+      position: "fixed",
+      inset: "0",
+      width: "100%",
+      height: "100%",
+      zIndex: "30",
+      pointerEvents: "none",
+      mixBlendMode: "screen",
+      opacity: "0.58",
+    });
+    document.body.appendChild(canvas);
+
+    const context = canvas.getContext("2d");
+    if (!context) {
+      canvas.remove();
+      return;
+    }
+
+    type InkBloom = {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      radius: number;
+      life: number;
+      hue: number;
+    };
+
+    const blooms: InkBloom[] = [];
+    const hues = [112, 154, 180, 264];
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+    let lastPoint: { x: number; y: number } | null = null;
+    let distanceSinceBloom = 0;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const draw = () => {
+      context.clearRect(0, 0, width, height);
+      for (let i = blooms.length - 1; i >= 0; i -= 1) {
+        const bloom = blooms[i];
+        bloom.x += bloom.vx;
+        bloom.y += bloom.vy;
+        bloom.vx = bloom.vx * 0.98 + Math.sin(bloom.y * 0.012) * 0.012;
+        bloom.vy = bloom.vy * 0.98 + Math.cos(bloom.x * 0.012) * 0.012;
+        bloom.life -= 0.008;
+        if (bloom.life <= 0) {
+          blooms.splice(i, 1);
+          continue;
+        }
+
+        const radius = bloom.radius * (0.75 + (1 - bloom.life) * 0.6);
+        const gradient = context.createRadialGradient(
+          bloom.x,
+          bloom.y,
+          0,
+          bloom.x,
+          bloom.y,
+          radius
+        );
+        gradient.addColorStop(
+          0,
+          `hsla(${bloom.hue}, 100%, 62%, ${bloom.life * 0.11})`
+        );
+        gradient.addColorStop(
+          0.38,
+          `hsla(${bloom.hue}, 100%, 56%, ${bloom.life * 0.055})`
+        );
+        gradient.addColorStop(1, `hsla(${bloom.hue}, 100%, 50%, 0)`);
+        context.fillStyle = gradient;
+        context.beginPath();
+        context.arc(bloom.x, bloom.y, radius, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      if (blooms.length > 0) {
+        frame = window.requestAnimationFrame(draw);
+      } else {
+        frame = 0;
+      }
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const point = { x: event.clientX, y: event.clientY };
+      if (lastPoint) {
+        const distance = Math.hypot(point.x - lastPoint.x, point.y - lastPoint.y);
+        const count = Math.min(8, Math.floor((distanceSinceBloom + distance) / 24));
+        for (let i = 1; i <= count; i += 1) {
+          const distanceAlong = 24 - distanceSinceBloom + (i - 1) * 24;
+          const progress = Math.min(distanceAlong / distance, 1);
+          blooms.push({
+            x: lastPoint.x + (point.x - lastPoint.x) * progress,
+            y: lastPoint.y + (point.y - lastPoint.y) * progress,
+            vx: (Math.random() - 0.5) * 0.45,
+            vy: (Math.random() - 0.5) * 0.45,
+            radius: 64 + Math.random() * 74,
+            life: 0.82 + Math.random() * 0.18,
+            hue: hues[Math.floor(Math.random() * hues.length)],
+          });
+        }
+        distanceSinceBloom = (distanceSinceBloom + distance) % 24;
+      }
+      lastPoint = point;
+      if (blooms.length > 42) blooms.splice(0, blooms.length - 42);
+      if (!frame && blooms.length > 0) frame = window.requestAnimationFrame(draw);
+    };
+
+    const handlePointerLeave = (event: PointerEvent) => {
+      if (event.relatedTarget === null) lastPoint = null;
+    };
+
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
+    document.addEventListener("pointermove", handlePointerMove, { passive: true });
+    document.documentElement.addEventListener("pointerout", handlePointerLeave);
+
+    return () => {
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("pointermove", handlePointerMove);
+      document.documentElement.removeEventListener("pointerout", handlePointerLeave);
+      if (frame) window.cancelAnimationFrame(frame);
+      canvas.remove();
+    };
+  }, []);
+
   const getNearestSlideIndex = () => {
     const track = trackRef.current;
     if (!track) return 0;
@@ -360,11 +501,11 @@ export function LandingPageClient() {
                 className="w-full max-w-[560px] will-change-transform"
               >
                 <Image
-                  src="/images/hero-ribbon.png"
-                  alt="Sleek twisted black and green metallic ribbon sculpture representing Auvynt"
-                  width={1152}
-                  height={864}
-                  priority
+                  src="/images/neon%20green%20logo.png"
+                  alt="Intertwined black and neon green ribbon emblem"
+                  width={1774}
+                  height={887}
+                  preload
                   fetchPriority="high"
                   className="h-auto w-full object-contain"
                 />
