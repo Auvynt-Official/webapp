@@ -199,10 +199,32 @@ export function LandingPageClient() {
       height: "100%",
       zIndex: "30",
       pointerEvents: "none",
-      mixBlendMode: "screen",
-      opacity: "0.58",
     });
     document.body.appendChild(canvas);
+
+    const themeMeta = document.querySelector('meta[name="color-scheme"]');
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const updateBlendMode = () => {
+      const preference = themeMeta?.getAttribute("content");
+      const isDark = preference === "dark"
+        ? true
+        : preference === "light"
+          ? false
+          : systemTheme.matches;
+      canvas.style.mixBlendMode = isDark ? "screen" : "multiply";
+      canvas.style.opacity = isDark ? "0.58" : "0.52";
+    };
+    updateBlendMode();
+    const themeObserver = themeMeta
+      ? new MutationObserver(updateBlendMode)
+      : null;
+    if (themeMeta) {
+      themeObserver?.observe(themeMeta, {
+        attributes: true,
+        attributeFilter: ["content"],
+      });
+    }
+    systemTheme.addEventListener("change", updateBlendMode);
 
     const context = canvas.getContext("2d");
     if (!context) {
@@ -262,11 +284,11 @@ export function LandingPageClient() {
         );
         gradient.addColorStop(
           0,
-          `hsla(${bloom.hue}, 100%, 62%, ${bloom.life * 0.11})`
+          `hsla(${bloom.hue}, 100%, 62%, ${bloom.life * 0.19})`
         );
         gradient.addColorStop(
           0.38,
-          `hsla(${bloom.hue}, 100%, 56%, ${bloom.life * 0.055})`
+          `hsla(${bloom.hue}, 100%, 56%, ${bloom.life * 0.09})`
         );
         gradient.addColorStop(1, `hsla(${bloom.hue}, 100%, 50%, 0)`);
         context.fillStyle = gradient;
@@ -321,6 +343,8 @@ export function LandingPageClient() {
       window.removeEventListener("resize", resize);
       document.removeEventListener("pointermove", handlePointerMove);
       document.documentElement.removeEventListener("pointerout", handlePointerLeave);
+      themeObserver?.disconnect();
+      systemTheme.removeEventListener("change", updateBlendMode);
       if (frame) window.cancelAnimationFrame(frame);
       canvas.remove();
     };
