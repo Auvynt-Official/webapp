@@ -9,9 +9,13 @@ export function AuvyntMark({
   className?: string;
   inverted?: boolean;
 }) {
-
-
   return (
-    <Image src="/logo.png" alt="Auvynt Logo" className={cn("h-6 w-auto", className)} />
+    <Image
+      src="/logo.png"
+      alt="Auvynt Logo"
+      width={1254}
+      height={1254}
+      className={cn("h-9 w-9 object-contain", className)}
+    />
   );
 }
