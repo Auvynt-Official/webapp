@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Bell,
   ChevronDown,
+  LayoutDashboard,
   Menu,
   Search,
   Sparkles,
@@ -157,12 +158,14 @@ function DesktopNavLinks() {
 
 function MobileNavList({ onNavigate }: { onNavigate: () => void }) {
   const pathname = usePathname();
+  const { user } = useAuvynt();
   const isCurrent = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
     <nav aria-label="Mobile" className="flex flex-col gap-1.5">
       {[
+        ...(user ? [{ label: "Dashboard", href: "/dashboard" }] : []),
         { label: "Explore", href: "/explore" },
         { label: "Events", href: "/events" },
         { label: "eCinema", href: "/ecinema" },
@@ -271,6 +274,10 @@ export function SiteHeader() {
                   align="end"
                   className="w-52 rounded-xl border border-border bg-background p-1.5 shadow-none"
                 >
+                  <DropdownMenuItem render={<Link href="/dashboard" />}>
+                    <LayoutDashboard className="size-4" aria-hidden="true" />
+                    Workspace dashboard
+                  </DropdownMenuItem>
                   <DropdownMenuItem render={<Link href="/account" />}>
                     <User className="size-4" aria-hidden="true" />
                     Profile &amp; Settings
@@ -296,10 +303,10 @@ export function SiteHeader() {
             )}
 
             <Button
-              render={<Link href="/explore" />}
+              render={<Link href={user ? "/dashboard" : "/explore"} />}
               className="hidden h-9 rounded-full bg-foreground px-4 text-sm font-medium text-background shadow-none hover:bg-foreground/85 sm:inline-flex"
             >
-              Get Started
+              {user ? "Dashboard" : "Get Started"}
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </Button>
 
@@ -357,13 +364,13 @@ export function SiteHeader() {
                   <Button
                     render={
                       <Link
-                        href="/explore"
+                        href={user ? "/dashboard" : "/explore"}
                         onClick={() => setMobileOpen(false)}
                       />
                     }
                     className="h-10 rounded-full bg-foreground text-background"
                   >
-                    Get Started
+                    {user ? "Open Dashboard" : "Get Started"}
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Button>
                 </div>
