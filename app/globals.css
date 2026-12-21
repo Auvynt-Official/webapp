@@ -205,7 +205,7 @@
   }
 }
 
-/* Primary 70% desktop content container */
+/* Center the site content while keeping laptop layouts usable. */
 .auvynt-container {
   inline-size: min(100% - 2rem, 1360px);
   margin-inline: auto;
@@ -213,9 +213,14 @@
 
 @media (min-width: 1024px) {
   .auvynt-container {
-    inline-size: 70dvw;
+    inline-size: min(80dvw, 1360px);
     max-inline-size: 1360px;
-    min-inline-size: 940px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .auvynt-container {
+    inline-size: min(70dvw, 1360px);
   }
 }
 

@@ -1,4 +1,5 @@
-import DashboardClient from "@/components/auvynt/dashboard-client";
+import DashboardOverview from "@/components/auvynt/dashboard-overview";
+import { DashboardShell } from "@/components/auvynt/dashboard-shell";
 
 export const metadata = {
   title: "Dashboard | Auvynt",
@@ -6,5 +7,5 @@ export const metadata = {
 };
 
 export default function DashboardPage() {
-  return <DashboardClient />;
+  return <DashboardShell><DashboardOverview /></DashboardShell>;
 }
