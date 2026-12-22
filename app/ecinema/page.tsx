@@ -35,26 +35,34 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+const STREAMING_SERVICES = ["Netflix", "Prime Video", "Disney+", "YouTube", "Hulu", "Max", "Apple TV+"];
+
 export default function ECinemaLobbyPage() {
   const router = useRouter();
-  const { rooms, audioSettings, createRoom } = useAuvynt();
+  const { rooms, audioSettings, createRoom, user, openAuthModal } = useAuvynt();
 
   const [filter, setFilter] = useState<"all" | "movie" | "game">("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
   const [newTitle, setNewTitle] = useState("");
+  const [newMediaTitle, setNewMediaTitle] = useState("");
   const [newContentType, setNewContentType] =
     useState<RoomContentType>("movie");
-  const [newGameGenre, setNewGameGenre] = useState("Co-op Arcade");
-  const [newSource, setNewSource] = useState("Authorized Creator Stream");
+  const [newGameGenre, setNewGameGenre] = useState("");
+  const [newService, setNewService] = useState(STREAMING_SERVICES[0]);
+  const [newSourceMode, setNewSourceMode] = useState<"service" | "device">("service");
+  const [newFile, setNewFile] = useState<File | null>(null);
+  const [createError, setCreateError] = useState("");
   const [newAccess, setNewAccess] = useState<"Public" | "Invite Link">(
     "Invite Link"
   );
 
   const roomTitleId = useId();
   const genreId = useId();
-  const sourceId = useId();
+  const mediaTitleId = useId();
+  const serviceId = useId();
+  const fileId = useId();
 
   const visibleRooms = rooms.filter(
     (room) => filter === "all" || room.contentType === filter
@@ -73,19 +81,46 @@ export default function ECinemaLobbyPage() {
 
   const handleCreateRoom = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
+    if (!user) {
+      openAuthModal("signin");
+      return;
+    }
+    if (!newTitle.trim()) {
+      setCreateError("Give your room a name.");
+      return;
+    }
+    if (newContentType === "movie" && newSourceMode === "service" && !newMediaTitle.trim()) {
+      setCreateError("Enter the movie or show you want to watch.");
+      return;
+    }
+    if (newContentType === "movie" && newSourceMode === "device" && !newFile) {
+      setCreateError("Choose a local video file.");
+      return;
+    }
+    if (newContentType === "game" && !newMediaTitle.trim()) {
+      setCreateError("Enter the game you want to play.");
+      return;
+    }
+    if (newContentType === "game" && !newMediaTitle.trim()) {
+      setCreateError("Enter the game you want to play.");
+      return;
+    }
     const room = createRoom({
       title: newTitle.trim(),
       contentType: newContentType,
       gameGenre: newContentType === "game" ? newGameGenre.trim() : undefined,
-      sourceLabel:
-        newSource.trim() ||
-        (newContentType === "game"
-          ? "Local Co-op Game Stream"
-          : "Authorized Stream"),
+      sourceLabel: newContentType === "game"
+        ? `${newMediaTitle.trim()}${newGameGenre.trim() ? ` · ${newGameGenre.trim()}` : ""} (preview)`
+        : newSourceMode === "device"
+          ? `Local preview · ${newMediaTitle.trim()} · ${newFile?.name}`
+          : `${newService} · ${newMediaTitle.trim()} (preview)`,
       access: newAccess,
     });
     setNewTitle("");
+    setNewMediaTitle("");
+    setNewGameGenre("");
+    setNewFile(null);
+    setCreateError("");
     setCreateOpen(false);
     router.push(`/ecinema/room/${room.id}`);
   };
@@ -113,7 +148,7 @@ export default function ECinemaLobbyPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Button
+          {user && <Button
             variant="outline"
             render={<Link href="/account#ecinema-audio" />}
             className="h-10 rounded-full border-border px-4 text-xs font-medium shadow-none"
@@ -123,15 +158,15 @@ export default function ECinemaLobbyPage() {
             {audioSettings.autoDuckOnSpeech
               ? `On (${audioSettings.duckTargetPercent}%)`
               : "Off"}
-          </Button>
-          <Button
+          </Button>}
+          {user && <Button
             type="button"
-            onClick={() => setCreateOpen(true)}
+            onClick={() => { setCreateError(""); setCreateOpen(true); }}
             className="h-10 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/90"
           >
             <Plus className="size-4" aria-hidden="true" />
             Host Movie or Game
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -319,117 +354,86 @@ export default function ECinemaLobbyPage() {
           ))}
         </AnimatePresence>
       </div>
+      {visibleRooms.length === 0 && <p className="mt-8 rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">No rooms are available.</p>}
 
       {/* Host Movie or Game Modal */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="rounded-2xl border border-border bg-background p-6 shadow-none sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Host Movie or Game in eCinema</DialogTitle>
-            <DialogDescription>
-              Launch a full-screen synchronized room and enter directly into
-              the live view.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreateRoom} className="space-y-4 pt-2">
-            <div className="grid grid-cols-2 gap-2">
-              {(
-                [
-                  { id: "movie", label: "Movie / Stream", icon: Film },
-                  { id: "game", label: "Game Session", icon: Gamepad2 },
-                ] as const
-              ).map((item) => {
-                const Icon = item.icon;
-                const active = newContentType === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setNewContentType(item.id)}
-                    className={cn(
-                      "flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-medium transition-colors",
-                      active
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-background hover:bg-muted"
-                    )}
-                  >
-                    <Icon className="size-3.5" aria-hidden="true" />
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-border bg-background p-0 shadow-2xl sm:max-w-xl">
+          <div className="border-b border-border bg-[var(--auvynt-surface)] p-5 pr-12 sm:p-6 sm:pr-14">
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+              {newContentType === "movie" ? <Film className="size-3.5" aria-hidden="true" /> : <Gamepad2 className="size-3.5" aria-hidden="true" />}
+              eCinema room setup
+            </span>
+            <DialogHeader className="mt-3 gap-1.5">
+              <DialogTitle className="text-xl font-semibold tracking-tight sm:text-2xl">Host a movie or game</DialogTitle>
+              <DialogDescription className="max-w-md leading-relaxed">
+                Set up a room and tell everyone what you plan to watch or play.
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+          <form onSubmit={handleCreateRoom} className="space-y-5 p-5 sm:p-6">
+            <fieldset>
+              <legend className="mb-2 text-xs font-semibold">Choose a room type</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {([
+                  { id: "movie", label: "Movie night", detail: "Watch a film or show", icon: Film },
+                  { id: "game", label: "Game session", detail: "Play together", icon: Gamepad2 },
+                ] as const).map((item) => {
+                  const Icon = item.icon;
+                  const active = newContentType === item.id;
+                  return (
+                    <button key={item.id} type="button" aria-pressed={active}
+                      onClick={() => { setNewContentType(item.id); setCreateError(""); }}
+                      className={cn("flex min-h-20 items-start gap-3 rounded-2xl border p-3 text-left transition-colors", active ? "border-[var(--auvynt-green-ink)] bg-[#63dc38]/10" : "border-border bg-background hover:bg-muted")}>
+                      <span className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl", active ? "bg-background text-[var(--auvynt-green-ink)]" : "bg-[var(--auvynt-surface)] text-muted-foreground")}><Icon className="size-4" aria-hidden="true" /></span>
+                      <span><span className="block text-xs font-semibold">{item.label}</span><span className="mt-1 block text-[10px] leading-relaxed text-muted-foreground">{item.detail}</span></span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
 
-            <div className="space-y-1.5">
-              <Label htmlFor={roomTitleId}>
-                {newContentType === "game"
-                  ? "Game room title"
-                  : "Movie room title"}
-              </Label>
-              <Input
-                id={roomTitleId}
-                required
-                placeholder={
-                  newContentType === "game"
-                    ? "e.g., Friday Co-op Championship"
-                    : "e.g., Sunday Film Club"
-                }
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                className="h-11 rounded-xl shadow-none"
-              />
-            </div>
-
-            {newContentType === "game" && (
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor={genreId}>Game genre / mode</Label>
-                <Input
-                  id={genreId}
-                  value={newGameGenre}
-                  onChange={(e) => setNewGameGenre(e.target.value)}
-                  className="h-11 rounded-xl shadow-none"
-                />
+                <Label htmlFor={roomTitleId}>Room name</Label>
+                <Input id={roomTitleId} required maxLength={100} placeholder="Friday night hangout" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} className="h-10 rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={mediaTitleId}>{newContentType === "game" ? "Game title" : "Movie or show"}</Label>
+                <Input id={mediaTitleId} required maxLength={120} placeholder={newContentType === "game" ? "What are you playing?" : "What are you watching?"} value={newMediaTitle} onChange={(e) => setNewMediaTitle(e.target.value)} className="h-10 rounded-xl" />
+              </div>
+            </div>
+
+            {newContentType === "movie" ? (
+              <div className="space-y-3 rounded-2xl border border-border bg-[var(--auvynt-surface)]/60 p-4">
+                <div><p className="text-xs font-semibold">Content source</p><p className="mt-1 text-[10px] text-muted-foreground">Choose where the room host will open the title.</p></div>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["service", "device"] as const).map((mode) => <button key={mode} type="button" aria-pressed={newSourceMode === mode} onClick={() => { setNewSourceMode(mode); setCreateError(""); }} className={cn("rounded-xl border px-3 py-2 text-xs font-medium", newSourceMode === mode ? "border-foreground bg-background text-foreground shadow-sm" : "border-border bg-transparent text-muted-foreground")}>{mode === "service" ? "Streaming service" : "Local video"}</button>)}
+                </div>
+                {newSourceMode === "service" ? <div className="space-y-1.5"><Label htmlFor={serviceId}>Streaming service</Label><select id={serviceId} value={newService} onChange={(e) => setNewService(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm">{STREAMING_SERVICES.map((service) => <option key={service} value={service}>{service}</option>)}</select></div> : <div className="space-y-1.5"><Label htmlFor={fileId}>Choose a local video</Label><Input id={fileId} type="file" accept="video/*" onChange={(e) => { setNewFile(e.target.files?.[0] ?? null); setCreateError(""); }} className="rounded-xl bg-background text-xs" />{newFile && <p className="truncate text-[10px] text-muted-foreground">Selected: {newFile.name}</p>}</div>}
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor={genreId}>Game mode or genre <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                <Input id={genreId} placeholder="Co-op, racing, strategy…" value={newGameGenre} onChange={(e) => setNewGameGenre(e.target.value)} className="h-10 rounded-xl" />
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <Label htmlFor={sourceId}>Authorized content source</Label>
-              <Input
-                id={sourceId}
-                value={newSource}
-                onChange={(e) => setNewSource(e.target.value)}
-                className="h-11 rounded-xl shadow-none"
-              />
-            </div>
+            <fieldset>
+              <legend className="mb-2 text-xs font-semibold">Who can join?</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {(["Invite Link", "Public"] as const).map((access) => <button key={access} type="button" aria-pressed={newAccess === access} onClick={() => setNewAccess(access)} className={cn("flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors", newAccess === access ? "border-foreground bg-foreground text-background" : "border-border bg-background hover:bg-muted")}><Users className="size-3.5" aria-hidden="true" />{access}</button>)}
+              </div>
+            </fieldset>
 
-            <div className="flex gap-2">
-              {(["Invite Link", "Public"] as const).map((acc) => (
-                <button
-                  key={acc}
-                  type="button"
-                  aria-pressed={newAccess === acc}
-                  onClick={() => setNewAccess(acc)}
-                  className={cn(
-                    "flex-1 rounded-full border py-2 text-xs font-medium",
-                    newAccess === acc
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border bg-background"
-                  )}
-                >
-                  <Users className="mr-1.5 inline size-3" aria-hidden="true" />
-                  {acc}
-                </button>
-              ))}
+            <div className="rounded-xl border border-border bg-[var(--auvynt-surface)] px-3.5 py-3 text-[10px] leading-relaxed text-muted-foreground">
+              Streaming service catalogues, provider sign-in, local uploads, and live playback are not connected yet. This creates a room preview and records the selected title and source locally.
             </div>
-
-            <Button
-              type="submit"
-              className="h-11 w-full rounded-full bg-primary text-primary-foreground shadow-none"
-            >
-              {newContentType === "game"
-                ? "Launch & Enter Game Room"
-                : "Launch & Enter Watch Room"}
-            </Button>
+            {createError && <p role="alert" className="text-xs font-medium text-destructive">{createError}</p>}
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
+              <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)} className="rounded-full">Cancel</Button>
+              <Button type="submit" className="rounded-full bg-foreground text-background">Create room preview <ArrowRight className="size-3.5" aria-hidden="true" /></Button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>

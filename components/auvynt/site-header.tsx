@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   Bell,
+  CalendarPlus,
   ChevronDown,
   LayoutDashboard,
   Menu,
@@ -37,6 +38,7 @@ import { SearchDialog } from "@/components/auvynt/search-dialog";
 
 function DesktopNavLinks() {
   const pathname = usePathname();
+  const { user } = useAuvynt();
   const isCurrent = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
@@ -140,9 +142,7 @@ function DesktopNavLinks() {
           align="start"
           className="w-56 rounded-xl border border-border bg-background p-1.5 shadow-none"
         >
-          <DropdownMenuItem render={<Link href="/events/create" />}>
-            Host an Event
-          </DropdownMenuItem>
+          {user && <DropdownMenuItem render={<Link href="/events/create" />}>Host an Event</DropdownMenuItem>}
           <DropdownMenuItem render={<Link href="/notifications" />}>
             Notifications
           </DropdownMenuItem>
@@ -170,8 +170,8 @@ function MobileNavList({ onNavigate }: { onNavigate: () => void }) {
         { label: "Events", href: "/events" },
         { label: "eCinema", href: "/ecinema" },
         { label: "Gifting", href: "/gifting" },
-        { label: "Host an Event", href: "/events/create" },
-        { label: "Notifications", href: "/notifications" },
+        ...(user ? [{ label: "Host an Event", href: "/events/create" }] : []),
+        ...(user ? [{ label: "Notifications", href: "/notifications" }] : []),
         { label: "Account", href: "/account" },
       ].map((item) => (
         <Link
@@ -261,32 +261,42 @@ export function SiteHeader() {
                   render={
                     <button
                       type="button"
-                      className="hidden h-9 items-center gap-2 rounded-full border border-border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:inline-flex"
+                      aria-label={`Open account menu for ${user.name}`}
+                      className="hidden size-10 items-center justify-center rounded-full border border-border bg-[var(--auvynt-surface)] p-0.5 text-foreground transition-colors hover:border-foreground/30 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:inline-flex"
                     />
                   }
                 >
-                  <span className="inline-flex size-5 items-center justify-center rounded-full bg-foreground text-[10px] font-semibold text-background">
+                  <span className="inline-flex size-8 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold tracking-wide text-background">
                     {user.avatarInitials}
                   </span>
-                  <span className="max-w-24 truncate">{user.name}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="w-52 rounded-xl border border-border bg-background p-1.5 shadow-none"
+                  className="w-64 rounded-2xl border border-border bg-background p-2 shadow-lg"
                 >
-                  <DropdownMenuItem render={<Link href="/dashboard" />}>
+                  <div className="flex items-center gap-3 rounded-xl bg-[var(--auvynt-surface)] p-3">
+                    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-semibold tracking-wide text-background">
+                      {user.avatarInitials}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">{user.name}</span>
+                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">{user.email}</span>
+                    </span>
+                  </div>
+                  <DropdownMenuItem render={<Link href="/dashboard" />} className="mt-2 rounded-lg">
                     <LayoutDashboard className="size-4" aria-hidden="true" />
-                    Workspace dashboard
+                    Dashboard
                   </DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href="/account" />}>
+                  <DropdownMenuItem render={<Link href="/account" />} className="rounded-lg">
                     <User className="size-4" aria-hidden="true" />
-                    Profile &amp; Settings
+                    Profile and settings
                   </DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href="/events/create" />}>
-                    Host an Event
+                  <DropdownMenuItem render={<Link href="/events/create" />} className="rounded-lg">
+                    <CalendarPlus className="size-4" aria-hidden="true" />
+                    Host an event
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={signOut}>
+                  <DropdownMenuSeparator className="my-2" />
+                  <DropdownMenuItem onClick={signOut} className="rounded-lg text-muted-foreground focus:text-foreground">
                     Sign Out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -302,13 +312,15 @@ export function SiteHeader() {
               </Button>
             )}
 
-            <Button
-              render={<Link href={user ? "/dashboard" : "/explore"} />}
-              className="hidden h-9 rounded-full bg-foreground px-4 text-sm font-medium text-background shadow-none hover:bg-foreground/85 sm:inline-flex"
-            >
-              {user ? "Dashboard" : "Get Started"}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Button>
+            {!user && (
+              <Button
+                render={<Link href="/explore" />}
+                className="hidden h-9 rounded-full bg-foreground px-4 text-sm font-medium text-background shadow-none hover:bg-foreground/85 sm:inline-flex"
+              >
+                Get Started
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Button>
+            )}
 
             {/* Mobile Drawer Trigger */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>

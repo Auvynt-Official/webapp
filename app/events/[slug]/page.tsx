@@ -1,10 +1,5 @@
 import React, { Suspense } from "react";
-import { INITIAL_EVENTS } from "@/lib/auvynt-data";
 import { EventDetailClient } from "@/components/auvynt/event-detail-client";
-
-export function generateStaticParams() {
-  return INITIAL_EVENTS.map((ev) => ({ slug: ev.slug }));
-}
 
 async function EventDetailLoader({
   params,

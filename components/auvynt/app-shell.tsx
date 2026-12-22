@@ -8,10 +8,19 @@ import { SiteFooter } from "@/components/auvynt/site-footer";
 function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isFullScreenRoom = pathname.startsWith("/ecinema/room/");
+  const isDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 
   if (isFullScreenRoom) {
     return (
       <main id="main-content" tabIndex={-1} className="h-dvh w-full overflow-hidden outline-none">
+        {children}
+      </main>
+    );
+  }
+
+  if (isDashboard) {
+    return (
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
     );

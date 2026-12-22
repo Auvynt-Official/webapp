@@ -1,21 +1,32 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { Bell, Calendar, CheckCheck, Gift, Play, User } from "lucide-react";
 import { cn } from "cn";
-import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { notificationToAuvynt, useApiStore } from "@/lib/api/store";
 import { PageTransition } from "@/components/auvynt/page-transition";
 import { Button } from "@/components/ui/button";
+import { useAuvynt } from "@/components/auvynt/auvynt-provider";
 
 export default function NotificationsPage() {
-  const {
-    notifications,
-    unreadCount,
-    markNotificationRead,
-    markAllNotificationsRead,
-  } = useAuvynt();
+  const { user, openAuthModal } = useAuvynt();
+  const sessionReady = useApiStore((store) => store.ready);
+  const apiNotifications = useApiStore((store) => store.notifications);
+  const loadNotifications = useApiStore((store) => store.loadNotifications);
+  const markNotificationRead = useApiStore((store) => store.markNotificationRead);
+  const markAllNotificationsRead = useApiStore((store) => store.markAllNotificationsRead);
+  const notifications = apiNotifications.map(notificationToAuvynt);
+  const unreadCount = notifications.filter((item) => !item.read).length;
+  useEffect(() => { if (user) void loadNotifications(); }, [loadNotifications, user]);
+
+  if (!sessionReady) {
+    return <PageTransition className="auvynt-container py-16"><p role="status" className="text-center text-sm text-muted-foreground">Checking your session…</p></PageTransition>;
+  }
+  if (!user) {
+    return <PageTransition className="auvynt-container py-16 lg:py-20"><div className="mx-auto max-w-lg rounded-3xl border border-border bg-background px-6 py-10 text-center sm:px-10"><span className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-foreground text-background"><Bell className="size-5" aria-hidden="true" /></span><h1 className="mt-5 text-2xl font-semibold tracking-tight">Sign in to view notifications</h1><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your activity and updates are connected to your Auvynt account.</p><Button onClick={() => openAuthModal("signin")} className="mt-6 rounded-full bg-foreground text-background">Sign in to continue</Button></div></PageTransition>;
+  }
 
   const iconFor = (cat: string) => {
     if (cat === "gift") return Gift;
@@ -54,7 +65,7 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      <ul className="mt-8 space-y-3">
+      {notifications.length === 0 ? <div className="mt-8 rounded-2xl border border-dashed border-border p-12 text-center"><p className="text-sm font-medium">No notifications</p><p className="mt-1 text-sm text-muted-foreground">New account activity will appear here.</p></div> : <ul className="mt-8 space-y-3">
         <AnimatePresence initial={false}>
           {notifications.map((item) => {
             const Icon = iconFor(item.category);
@@ -125,7 +136,7 @@ export default function NotificationsPage() {
           );
         })}
         </AnimatePresence>
-      </ul>
+      </ul>}
     </PageTransition>
   );
 }

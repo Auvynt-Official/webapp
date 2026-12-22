@@ -4,6 +4,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -14,16 +15,12 @@ import {
   AuvyntNotification,
   AuvyntUser,
   DEFAULT_AUDIO_SETTINGS,
-  DIGITAL_GIFTS,
+  DigitalGift,
   GiftTransaction,
-  INITIAL_EVENTS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_TRANSACTIONS,
-  INITIAL_WATCH_ROOMS,
   RoomContentType,
-  UserRole,
   WatchRoom,
 } from "@/lib/auvynt-data";
+import { useApiStore, userToAuvyntUser, toAuvyntEvent, notificationToAuvynt } from "@/lib/api/store";
 
 interface AuthModalState {
   open: boolean;
@@ -41,25 +38,17 @@ interface PersistedState {
 }
 
 interface AuvyntContextValue extends PersistedState {
-  gifts: typeof DIGITAL_GIFTS;
+  gifts: DigitalGift[];
   unreadCount: number;
   authModal: AuthModalState;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
   openAuthModal: (mode?: "signin" | "signup" | "reset") => void;
   closeAuthModal: () => void;
-  signIn: (email: string, name?: string) => void;
   signOut: () => void;
   updateProfile: (patch: Partial<AuvyntUser>) => void;
   updateAudioSettings: (patch: Partial<AuvyntAudioSettings>) => void;
-  switchRole: (role: UserRole) => void;
   toggleRsvp: (eventId: string) => void;
-  createEvent: (
-    event: Omit<
-      AuvyntEvent,
-      "id" | "slug" | "attendingCount" | "attendingLabel" | "featured" | "status"
-    >
-  ) => AuvyntEvent;
   cancelEvent: (eventId: string) => void;
   createRoom: (payload: {
     title: string;
@@ -80,27 +69,20 @@ interface AuvyntContextValue extends PersistedState {
     participantId: string,
     text: string
   ) => void;
-  sendGift: (payload: {
-    giftId: string;
-    recipientName: string;
-    recipientEmail: string;
-    message: string;
-  }) => GiftTransaction;
-  claimGift: (transactionId: string) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
 }
 
-const STORAGE_KEY = "auvynt_state_v3";
+const STORAGE_KEY = "auvynt_state_v4";
 
 const DEFAULT_STATE: PersistedState = {
   user: null,
   audioSettings: DEFAULT_AUDIO_SETTINGS,
-  events: INITIAL_EVENTS,
+  events: [],
   registeredEventIds: [],
-  rooms: INITIAL_WATCH_ROOMS,
-  transactions: INITIAL_TRANSACTIONS,
-  notifications: INITIAL_NOTIFICATIONS,
+  rooms: [],
+  transactions: [],
+  notifications: [],
 };
 
 let currentState: PersistedState = DEFAULT_STATE;
@@ -112,6 +94,7 @@ function readInitialFromStorage(): PersistedState {
   if (hydratedFromStorage) return currentState;
   hydratedFromStorage = true;
   try {
+    window.localStorage.removeItem("auvynt_state_v3");
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
@@ -173,11 +156,38 @@ const AuvyntContext = createContext<AuvyntContextValue | null>(null);
 
 export function AuvyntProvider({ children }: { children: React.ReactNode }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const apiUser = useApiStore((store) => store.user);
+  const apiExperiences = useApiStore((store) => store.experiences);
+  const experiencesLoaded = useApiStore((store) => store.experiencesLoaded);
+  const apiNotifications = useApiStore((store) => store.notifications);
+  const hydrateApiSession = useApiStore((store) => store.hydrate);
+  const loadExperiences = useApiStore((store) => store.loadExperiences);
+  const loadApiNotifications = useApiStore((store) => store.loadNotifications);
   const [authModal, setAuthModal] = useState<AuthModalState>({
     open: false,
     mode: "signin",
   });
   const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    void hydrateApiSession();
+    void loadExperiences();
+  }, [hydrateApiSession, loadExperiences]);
+
+  useEffect(() => {
+    if (apiUser) void loadApiNotifications();
+    else updateStore((prev) => ({ ...prev, notifications: [] }));
+  }, [apiUser, loadApiNotifications]);
+
+  useEffect(() => {
+    updateStore((prev) => ({
+      ...prev,
+      user: apiUser ? userToAuvyntUser(apiUser) : null,
+      notifications: apiNotifications.map(notificationToAuvynt),
+      ...(experiencesLoaded ? { events: apiExperiences.map(toAuvyntEvent) } : {}),
+      ...(experiencesLoaded ? { registeredEventIds: [] } : {}),
+    }));
+  }, [apiUser, apiExperiences, experiencesLoaded, apiNotifications]);
 
   const openAuthModal = useCallback(
     (mode: "signin" | "signup" | "reset" = "signin") => {
@@ -190,54 +200,8 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
     setAuthModal((prev) => ({ ...prev, open: false }));
   }, []);
 
-  const signIn = useCallback(
-    (email: string, name?: string) => {
-      const cleanName =
-        name?.trim() ||
-        email
-          .split("@")[0]
-          .replace(/[._-]+/g, " ")
-          .replace(/\b\w/g, (c) => c.toUpperCase());
-      const initials = cleanName
-        .split(" ")
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? "")
-        .join("");
-
-      updateStore((prev) => ({
-        ...prev,
-        user: {
-          id: `usr-${Date.now()}`,
-          name: cleanName,
-          email,
-          handle: `@${email.split("@")[0].toLowerCase().replace(/[^a-z0-9]/g, "")}`,
-          role: "organizer",
-          avatarInitials: initials || "AU",
-          bio: "Member of the Auvynt community.",
-          verified: true,
-          notificationsEnabled: true,
-          emailReminders: true,
-          publicProfile: true,
-        },
-        notifications: [
-          {
-            id: `notif-${Date.now()}`,
-            title: "Signed in to Auvynt",
-            detail: `Welcome back, ${cleanName}. Your passes and rooms are ready.`,
-            category: "account",
-            timeLabel: "Just now",
-            read: false,
-            href: "/account",
-          },
-          ...prev.notifications,
-        ],
-      }));
-      closeAuthModal();
-    },
-    [closeAuthModal]
-  );
-
   const signOut = useCallback(() => {
+    void useApiStore.getState().logout();
     updateStore((prev) => ({ ...prev, user: null }));
   }, []);
 
@@ -258,194 +222,49 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const switchRole = useCallback((role: UserRole) => {
-    updateStore((prev) => ({
-      ...prev,
-      user: prev.user ? { ...prev.user, role } : prev.user,
-    }));
-  }, []);
-
   const toggleRsvp = useCallback(
     (eventId: string) => {
       if (!state.user) {
         openAuthModal("signin");
         return;
       }
-      updateStore((prev) => {
-        const target = prev.events.find((e) => e.id === eventId);
-        if (!target) return prev;
-        const already = prev.registeredEventIds.includes(eventId);
-        const nextIds = already
-          ? prev.registeredEventIds.filter((id) => id !== eventId)
-          : [...prev.registeredEventIds, eventId];
-        const nextEvents = prev.events.map((ev) => {
-          if (ev.id !== eventId) return ev;
-          const nextCount = already
-            ? Math.max(0, ev.attendingCount - 1)
-            : ev.attendingCount + 1;
-          const label =
-            nextCount >= 1000
-              ? `${Math.round(nextCount / 1000)}K attending`
-              : `${nextCount} attending`;
-          return { ...ev, attendingCount: nextCount, attendingLabel: label };
-        });
-        return {
-          ...prev,
-          events: nextEvents,
-          registeredEventIds: nextIds,
-          notifications: [
-            {
-              id: `notif-${Date.now()}`,
-              title: already
-                ? `RSVP Cancelled: ${target.title}`
-                : `RSVP Confirmed: ${target.title}`,
-              detail: already
-                ? "Your spot has been released."
-                : `Confirmed for ${target.dateLabel} • ${target.timeLabel}.`,
-              category: "event",
-              timeLabel: "Just now",
-              read: false,
-              href: `/events/${target.slug}`,
-            },
-            ...prev.notifications,
-          ],
-        };
-      });
+      const wasRegistered = state.registeredEventIds.includes(eventId);
+      void (async () => {
+        try {
+          if (wasRegistered) await useApiStore.getState().leaveExperience(eventId);
+          else await useApiStore.getState().joinExperience(eventId);
+          updateStore((prev) => ({
+            ...prev,
+            registeredEventIds: wasRegistered
+              ? prev.registeredEventIds.filter((id) => id !== eventId)
+              : [...new Set([...prev.registeredEventIds, eventId])],
+          }));
+        } catch (error) {
+          useApiStore.setState({ error: error instanceof Error ? error.message : "Unable to update your registration." });
+        }
+      })();
     },
-    [openAuthModal, state.user]
-  );
-
-  const createEvent: AuvyntContextValue["createEvent"] = useCallback(
-    (payload) => {
-      const slug = `${payload.title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "")}-${Date.now().toString().slice(-4)}`;
-      const needsLiveRoom = payload.format !== "In-Person";
-      const roomId = `room-evt-${Date.now().toString().slice(-5)}`;
-      const resolvedJoinUrl = needsLiveRoom
-        ? `/ecinema/room/${roomId}`
-        : payload.joinUrl;
-
-      const newEvent: AuvyntEvent = {
-        ...payload,
-        joinUrl: resolvedJoinUrl,
-        id: `evt-${Date.now()}`,
-        slug,
-        attendingCount: 1,
-        attendingLabel: "1 attending",
-        featured: false,
-        status: "published",
-      };
-
-      const newRoom: WatchRoom | null = needsLiveRoom
-        ? {
-            id: roomId,
-            title: payload.title,
-            contentType: "movie",
-            hostName: payload.organizer,
-            hostHandle: payload.organizerHandle,
-            sourceLabel: `${payload.format} Event Room`,
-            access: "Public",
-            viewerCount: 1,
-            isLive: true,
-            isPlaying: true,
-            progressSeconds: 0,
-            durationSeconds: 3600,
-            posterImage: payload.coverImage,
-            participants: [
-              {
-                id: "self",
-                name: payload.organizer,
-                handle: payload.organizerHandle,
-                initials: payload.organizer
-                  .split(" ")
-                  .slice(0, 2)
-                  .map((p) => p[0]?.toUpperCase() ?? "")
-                  .join("") || "OR",
-                role: "Host",
-                canControlPlayback: true,
-                micEnabled: true,
-                camEnabled: true,
-                isSpeaking: false,
-              },
-            ],
-            messages: [
-              {
-                id: `msg-${Date.now()}`,
-                authorId: "self",
-                author: payload.organizer,
-                handle: payload.organizerHandle,
-                initials: "OR",
-                text: `Welcome to ${payload.title}!`,
-                timestamp: "Now",
-              },
-            ],
-            privateChats: {},
-          }
-        : null;
-
-      updateStore((prev) => ({
-        ...prev,
-        events: [newEvent, ...prev.events],
-        rooms: newRoom ? [newRoom, ...prev.rooms] : prev.rooms,
-        registeredEventIds: [newEvent.id, ...prev.registeredEventIds],
-        notifications: [
-          {
-            id: `notif-${Date.now()}`,
-            title: `Event Published: ${newEvent.title}`,
-            detail: `Your event is live for ${newEvent.dateLabel}.`,
-            category: "event",
-            timeLabel: "Just now",
-            read: false,
-            href: `/events/${newEvent.slug}`,
-          },
-          ...prev.notifications,
-        ],
-      }));
-      return newEvent;
-    },
-    []
+    [openAuthModal, state.user, state.registeredEventIds]
   );
 
   const cancelEvent = useCallback((eventId: string) => {
-    updateStore((prev) => {
-      const target = prev.events.find((e) => e.id === eventId);
-      return {
-        ...prev,
-        events: prev.events.map((ev) =>
-          ev.id === eventId ? { ...ev, status: "cancelled" } : ev
-        ),
-        notifications: target
-          ? [
-              {
-                id: `notif-${Date.now()}`,
-                title: `Event Cancelled: ${target.title}`,
-                detail: "Registered attendees have been notified.",
-                category: "event",
-                timeLabel: "Just now",
-                read: false,
-                href: `/events/${target.slug}`,
-              },
-              ...prev.notifications,
-            ]
-          : prev.notifications,
-      };
+    void useApiStore.getState().cancelExperience(eventId).catch((error: unknown) => {
+      useApiStore.setState({ error: error instanceof Error ? error.message : "Unable to cancel this experience." });
     });
   }, []);
 
   const createRoom: AuvyntContextValue["createRoom"] = useCallback(
     ({ title, contentType, gameGenre, sourceLabel, access }) => {
-      const hostName = state.user?.name ?? "You (Host)";
-      const initials = state.user?.avatarInitials ?? "YO";
+      const hostName = state.user?.name ?? "";
+      const initials = state.user?.avatarInitials ?? "";
       const newRoom: WatchRoom = {
         id: `room-${Date.now().toString().slice(-5)}`,
         title,
         contentType,
-        gameGenre: contentType === "game" ? gameGenre || "Co-op Arcade" : undefined,
+        gameGenre: contentType === "game" ? gameGenre || undefined : undefined,
         gameMode: contentType === "game" ? "Live Interactive Session" : undefined,
         hostName,
-        hostHandle: state.user?.handle ?? "@you",
+        hostHandle: state.user?.handle ?? "",
         sourceLabel,
         access,
         viewerCount: 1,
@@ -461,7 +280,7 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
           {
             id: "self",
             name: hostName,
-            handle: state.user?.handle ?? "@you",
+            handle: state.user?.handle ?? "",
             initials,
             role: "Host",
             canControlPlayback: true,
@@ -469,52 +288,13 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
             camEnabled: true,
             isSpeaking: false,
           },
-          {
-            id: "p1",
-            name: "Julian Vance",
-            handle: "@julianv",
-            initials: "JV",
-            role: "Participant",
-            canControlPlayback: false,
-            micEnabled: true,
-            camEnabled: true,
-            isSpeaking: false,
-          },
         ],
-        messages: [
-          {
-            id: `msg-${Date.now()}`,
-            authorId: "self",
-            author: hostName,
-            handle: state.user?.handle ?? "@you",
-            initials,
-            text:
-              contentType === "game"
-                ? "Game room launched. Share the link to invite players and spectators."
-                : "Watch room opened. Share the invite link to watch together.",
-            timestamp: "Now",
-          },
-        ],
+        messages: [],
         privateChats: {},
       };
       updateStore((prev) => ({
         ...prev,
         rooms: [newRoom, ...prev.rooms],
-        notifications: [
-          {
-            id: `notif-${Date.now()}`,
-            title:
-              contentType === "game"
-                ? `eCinema Game Room Created: ${title}`
-                : `eCinema Room Created: ${title}`,
-            detail: "Share your room link to invite friends.",
-            category: "ecinema",
-            timeLabel: "Just now",
-            read: false,
-            href: "/ecinema",
-          },
-          ...prev.notifications,
-        ],
       }));
       return newRoom;
     },
@@ -716,66 +496,6 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
     [state.user]
   );
 
-  const sendGift: AuvyntContextValue["sendGift"] = useCallback(
-    ({ giftId, recipientName, recipientEmail, message }) => {
-      const gift =
-        DIGITAL_GIFTS.find((g) => g.id === giftId) ?? DIGITAL_GIFTS[0];
-      const tx: GiftTransaction = {
-        id: `tx-${Date.now()}`,
-        giftId: gift.id,
-        giftTitle: gift.title,
-        occasion: gift.occasion,
-        senderName: state.user?.name ?? "Auvynt Sender",
-        recipientEmail,
-        recipientName,
-        message,
-        amountUsd: gift.priceUsd + gift.serviceFeeUsd,
-        status: "Delivered",
-        createdAt: "Dec 14, 2026",
-        direction: "sent",
-      };
-      updateStore((prev) => ({
-        ...prev,
-        transactions: [tx, ...prev.transactions],
-        notifications: [
-          {
-            id: `notif-${Date.now()}`,
-            title: `Gift Sent: ${gift.title}`,
-            detail: `Delivered to ${recipientName} (${recipientEmail}).`,
-            category: "gift",
-            timeLabel: "Just now",
-            read: false,
-            href: "/gifting",
-          },
-          ...prev.notifications,
-        ],
-      }));
-      return tx;
-    },
-    [state.user]
-  );
-
-  const claimGift = useCallback((transactionId: string) => {
-    updateStore((prev) => ({
-      ...prev,
-      transactions: prev.transactions.map((tx) =>
-        tx.id === transactionId ? { ...tx, status: "Claimed" } : tx
-      ),
-      notifications: [
-        {
-          id: `notif-${Date.now()}`,
-          title: "Digital Gift Claimed",
-          detail: "Your gift credit is now available in your Auvynt account.",
-          category: "gift",
-          timeLabel: "Just now",
-          read: false,
-          href: "/gifting",
-        },
-        ...prev.notifications,
-      ],
-    }));
-  }, []);
-
   const markNotificationRead = useCallback((id: string) => {
     updateStore((prev) => ({
       ...prev,
@@ -799,20 +519,17 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
       <AuvyntContext.Provider
         value={{
           ...state,
-          gifts: DIGITAL_GIFTS,
+          gifts: [],
           unreadCount,
           authModal,
           searchOpen,
           setSearchOpen,
           openAuthModal,
           closeAuthModal,
-          signIn,
           signOut,
           updateProfile,
           updateAudioSettings,
-          switchRole,
           toggleRsvp,
-          createEvent,
           cancelEvent,
           createRoom,
           toggleRoomPlay,
@@ -823,8 +540,6 @@ export function AuvyntProvider({ children }: { children: React.ReactNode }) {
           toggleParticipantSpeaking,
           sendRoomMessage,
           sendPrivateMessage,
-          sendGift,
-          claimGift,
           markNotificationRead,
           markAllNotificationsRead,
         }}

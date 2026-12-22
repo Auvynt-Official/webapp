@@ -2,39 +2,15 @@
 
 import React, { useId, useState } from "react";
 import Link from "next/link";
-import { Check, Shield, UserCheck, Volume2 } from "lucide-react";
-import { cn } from "cn";
+import { Check, UserCheck, Volume2 } from "lucide-react";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
+import { useApiStore } from "@/lib/api/store";
 import { PageTransition } from "@/components/auvynt/page-transition";
 import { ThemeThreeStateSelector } from "@/components/auvynt/theme-toggle";
-import { UserRole } from "@/lib/auvynt-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-
-const ROLES: { id: UserRole; label: string; scope: string }[] = [
-  {
-    id: "user",
-    label: "Registered User",
-    scope: "RSVP to events, join eCinema rooms, send & claim digital gifts.",
-  },
-  {
-    id: "organizer",
-    label: "Event Organizer",
-    scope: "Create, publish, and manage event registrations and capacity.",
-  },
-  {
-    id: "business",
-    label: "Business Account",
-    scope: "Represent a brand or organization with business-facing capabilities.",
-  },
-  {
-    id: "admin",
-    label: "Administrator",
-    scope: "Review listings, user reports, and operational platform health.",
-  },
-];
 
 function ECinemaAudioSettingsCard() {
   const { audioSettings, updateAudioSettings } = useAuvynt();
@@ -113,12 +89,15 @@ function ECinemaAudioSettingsCard() {
 }
 
 export default function AccountPage() {
-  const { user, openAuthModal, signOut, updateProfile, switchRole, events } =
+  const { user, openAuthModal, signOut, updateProfile } =
     useAuvynt();
+  const saveApiProfile = useApiStore((store) => store.saveProfile);
 
   const [name, setName] = useState(user?.name ?? "");
   const [bio, setBio] = useState(user?.bio ?? "");
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const nameId = useId();
   const bioId = useId();
@@ -168,14 +147,18 @@ export default function AccountPage() {
     );
   }
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfile({
-      name: name.trim() || user.name,
-      bio: bio.trim(),
-    });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setSaving(true);
+    setSaveError("");
+    try {
+      await saveApiProfile({ fullName: name.trim() || user.name, ...(bio.trim() ? { bio: bio.trim() } : {}) });
+      updateProfile({ name: name.trim() || user.name, ...(bio.trim() ? { bio: bio.trim() } : {}) });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Unable to save profile.");
+    } finally { setSaving(false); }
   };
 
   return (
@@ -236,9 +219,10 @@ export default function AccountPage() {
             <div className="flex items-center gap-3 pt-1">
               <Button
                 type="submit"
+                disabled={saving}
                 className="h-10 rounded-full bg-primary px-6 text-sm text-primary-foreground shadow-none"
               >
-                Save Profile
+                {saving ? "Saving…" : "Save Profile"}
               </Button>
               {saved && (
                 <span
@@ -251,6 +235,7 @@ export default function AccountPage() {
               )}
             </div>
           </form>
+          {saveError && <p role="alert" className="mt-3 text-sm text-destructive">{saveError}</p>}
 
           {/* Privacy & Notifications */}
           <div id="privacy" className="mt-8 border-t border-border pt-6">
@@ -297,90 +282,6 @@ export default function AccountPage() {
 
         {/* Appearance, Audio Ducking, Role Perspective & Admin Basics */}
         <section className="space-y-6">
-          <div className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-6">
-            <h2 className="text-base font-semibold">Appearance</h2>
-            <p className="mt-1 mb-4 text-xs text-muted-foreground">
-              Follow your OS setting or pin Light or Dark mode.
-            </p>
-            <ThemeThreeStateSelector />
-          </div>
-
-          <ECinemaAudioSettingsCard />
-
-          <div className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-6">
-            <div className="flex items-center gap-2">
-              <Shield
-                className="size-4 text-[var(--auvynt-green-ink)]"
-                aria-hidden="true"
-              />
-              <h2 className="text-lg font-semibold">Platform Role</h2>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Preview role-based capabilities defined in the Auvynt PRD.
-            </p>
-
-            <div className="mt-4 space-y-2.5">
-              {ROLES.map((role) => {
-                const active = user.role === role.id;
-                return (
-                  <button
-                    key={role.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => switchRole(role.id)}
-                    className={cn(
-                      "w-full rounded-xl border p-3.5 text-left transition-colors",
-                      active
-                        ? "border-foreground bg-background"
-                        : "border-border bg-background/60 hover:bg-background"
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold">
-                        {role.label}
-                      </span>
-                      {active && (
-                        <span className="rounded-full bg-[#63dc38] px-2.5 py-0.5 text-[10px] font-semibold text-[#0a0b0a]">
-                          Active
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {role.scope}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {user.role === "admin" && (
-            <div className="rounded-2xl border border-border bg-background p-6">
-              <h3 className="text-base font-semibold">
-                Essential Admin Overview
-              </h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Moderation and platform listing health snapshot.
-              </p>
-              <dl className="mt-4 grid grid-cols-2 gap-3 text-center">
-                <div className="rounded-xl border border-border p-3">
-                  <dt className="text-xs text-muted-foreground">
-                    Published Events
-                  </dt>
-                  <dd className="mt-1 text-xl font-bold">
-                    {events.filter((e) => e.status === "published").length}
-                  </dd>
-                </div>
-                <div className="rounded-xl border border-border p-3">
-                  <dt className="text-xs text-muted-foreground">
-                    Open Reports
-                  </dt>
-                  <dd className="mt-1 text-xl font-bold">0</dd>
-                </div>
-              </dl>
-            </div>
-          )}
-
           <div className="rounded-2xl border border-border bg-background p-6">
             <h3 className="text-sm font-semibold">Quick Links</h3>
             <div className="mt-3 flex flex-wrap gap-2">

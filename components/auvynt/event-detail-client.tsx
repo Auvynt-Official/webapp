@@ -1,27 +1,39 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "motion/react";
 import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
   ExternalLink,
   MapPin,
-  Users,
 } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
 import { PageTransition } from "@/components/auvynt/page-transition";
 import { Button } from "@/components/ui/button";
+import { apiRequest } from "@/lib/api/client";
+import { experienceSchema } from "@/lib/api/schemas";
+import { toAuvyntEvent } from "@/lib/api/store";
+import type { AuvyntEvent } from "@/lib/auvynt-data";
 
 export function EventDetailClient({ slug }: { slug: string }) {
   const { events, registeredEventIds, toggleRsvp, user, cancelEvent } =
     useAuvynt();
 
-  const event = events.find((e) => e.slug === slug);
+  const localEvent = events.find((e) => e.slug === slug);
+  const [remoteEvent, setRemoteEvent] = useState<AuvyntEvent | null>(null);
+  useEffect(() => {
+    if (localEvent) return;
+    let active = true;
+    void apiRequest(`experiences/${encodeURIComponent(slug)}`, experienceSchema)
+      .then((experience) => { if (active) setRemoteEvent(toAuvyntEvent(experience)); })
+      .catch(() => { if (active) setRemoteEvent(null); });
+    return () => { active = false; };
+  }, [localEvent, slug]);
+  const event = localEvent ?? remoteEvent;
 
   if (!event) {
     return (
@@ -42,10 +54,6 @@ export function EventDetailClient({ slug }: { slug: string }) {
 
   const isRegistered = registeredEventIds.includes(event.id);
   const isOrganizer = user && user.handle === event.organizerHandle;
-  const capacityPct = Math.min(
-    100,
-    Math.round((event.attendingCount / Math.max(1, event.capacity)) * 100)
-  );
 
   return (
     <PageTransition className="auvynt-container py-10 lg:py-16">
@@ -60,14 +68,14 @@ export function EventDetailClient({ slug }: { slug: string }) {
       <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[1.25fr_0.75fr]">
         <div className="space-y-6">
           <div className="relative aspect-video overflow-hidden rounded-2xl border border-border bg-[#0d0f0d]">
-            <Image
+            {event.coverImage && <Image
               src={event.coverImage}
               alt={event.title}
               fill
               priority
               sizes="(max-width: 1024px) 95vw, 45vw"
               className="object-cover"
-            />
+            />}
             <div className="absolute top-4 left-4 flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0a0b0a]/85 px-3 py-1 text-xs font-medium text-white">
                 <span
@@ -88,14 +96,7 @@ export function EventDetailClient({ slug }: { slug: string }) {
           </div>
 
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span className="rounded-full border border-border px-3 py-0.5 font-medium text-foreground">
-                {event.format}
-              </span>
-              <span>Hosted by {event.organizer}</span>
-              <span>•</span>
-              <span>{event.priceLabel}</span>
-            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="rounded-full border border-border px-3 py-0.5 font-medium text-foreground">{event.category}</span>{event.organizer && <span>Hosted by {event.organizer}</span>}</div>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               {event.title}
             </h1>
@@ -105,7 +106,7 @@ export function EventDetailClient({ slug }: { slug: string }) {
           </div>
 
           <div className="grid grid-cols-1 gap-4 rounded-2xl border border-border bg-[var(--auvynt-surface)] p-5 sm:grid-cols-2">
-            <div className="flex items-start gap-3">
+            {event.location && <div className="flex items-start gap-3">
               <Calendar
                 className="mt-0.5 size-4 text-foreground"
                 aria-hidden="true"
@@ -118,7 +119,7 @@ export function EventDetailClient({ slug }: { slug: string }) {
                   {event.dateLabel} • {event.timeLabel}
                 </p>
               </div>
-            </div>
+            </div>}
 
             <div className="flex items-start gap-3">
               <MapPin
@@ -139,35 +140,10 @@ export function EventDetailClient({ slug }: { slug: string }) {
           <div className="rounded-2xl border border-border bg-background p-6">
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
-                <p className="text-xs font-medium text-muted-foreground">
-                  Admission
-                </p>
-                <p className="text-2xl font-bold tracking-tight">
-                  {event.priceLabel}
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">Experience</p>
+                <p className="text-2xl font-bold tracking-tight">{event.category}</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium">
-                <Users className="size-3.5" aria-hidden="true" />
-                {event.attendingLabel}
-              </span>
-            </div>
-
-            <div className="mt-4 space-y-2">
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Capacity</span>
-                <span>
-                  {event.attendingCount.toLocaleString()} /{" "}
-                  {event.capacity.toLocaleString()}
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${capacityPct}%` }}
-                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                  className="h-full rounded-full bg-[#63dc38]"
-                />
-              </div>
+              {event.capacity !== undefined && <span className="rounded-full border border-border px-3 py-1 text-xs font-medium">Capacity {event.capacity}</span>}
             </div>
 
             {event.status === "cancelled" ? (

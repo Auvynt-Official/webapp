@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Calendar, MapPin, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { Calendar, MapPin, Plus, Search } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
 import { PageTransition } from "@/components/auvynt/page-transition";
@@ -13,28 +13,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const FORMAT_FILTERS = ["All", "Online", "In-Person", "eCinema", "Hybrid"] as const;
-const CATEGORY_FILTERS = [
-  "All",
-  "Live",
-  "eCinema",
-  "Special",
-  "Music",
-  "Debates",
-] as const;
-const PRICE_FILTERS = ["All", "Free", "Paid"] as const;
+const TYPE_FILTERS = ["All", "EVENT", "MEETING", "DEBATE"] as const;
 
 function ExploreContent() {
   const searchParams = useSearchParams();
-  const { events, registeredEventIds } = useAuvynt();
+  const { user, events, registeredEventIds } = useAuvynt();
 
-  const initialFormat = searchParams.get("format") ?? "All";
-  const initialCategory = searchParams.get("category") ?? "All";
+  const initialType = searchParams.get("type") ?? "All";
 
   const [query, setQuery] = useState("");
-  const [format, setFormat] = useState<string>(initialFormat);
-  const [category, setCategory] = useState<string>(initialCategory);
-  const [price, setPrice] = useState<string>("All");
+  const [type, setType] = useState<string>(initialType);
   const searchId = useId();
 
   const publishedEvents = events.filter((ev) => ev.status === "published");
@@ -45,22 +33,14 @@ function ExploreContent() {
       !q ||
       ev.title.toLowerCase().includes(q) ||
       ev.subtitle.toLowerCase().includes(q) ||
-      ev.organizer.toLowerCase().includes(q) ||
-      ev.location.toLowerCase().includes(q);
-    const matchesFormat = format === "All" || ev.format === format;
-    const matchesCategory = category === "All" || ev.category === category;
-    const matchesPrice =
-      price === "All" ||
-      (price === "Free" && ev.isFree) ||
-      (price === "Paid" && !ev.isFree);
-    return matchesQuery && matchesFormat && matchesCategory && matchesPrice;
+      (ev.organizer?.toLowerCase().includes(q) ?? false) ||
+      (ev.location?.toLowerCase().includes(q) ?? false);
+    return matchesQuery && (type === "All" || ev.category === type);
   });
 
   const resetFilters = () => {
     setQuery("");
-    setFormat("All");
-    setCategory("All");
-    setPrice("All");
+    setType("All");
   };
 
   return (
@@ -75,18 +55,17 @@ function ExploreContent() {
             Public Experiences
           </h1>
           <p className="mt-2 max-w-[54ch] text-sm text-muted-foreground sm:text-base">
-            Discover concerts, synchronized eCinema nights, Special Moments, and
-            live community gatherings.
+            Browse public events, meetings, and debates.
           </p>
         </div>
 
-        <Button
+        {user && <Button
           render={<Link href="/events/create" />}
           className="h-10 rounded-full bg-foreground px-5 text-sm font-medium text-background shadow-none hover:bg-foreground/85"
         >
           <Plus className="size-4" aria-hidden="true" />
           Host an Event
-        </Button>
+        </Button>}
       </div>
 
       {/* Search & Filters */}
@@ -115,7 +94,7 @@ function ExploreContent() {
               className="h-11 rounded-full border-border bg-background pl-10 shadow-none"
             />
           </div>
-          {(query || format !== "All" || category !== "All" || price !== "All") && (
+          {(query || type !== "All") && (
             <Button
               type="button"
               variant="outline"
@@ -127,73 +106,11 @@ function ExploreContent() {
           )}
         </form>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 font-semibold text-foreground/75">
-              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-              Format:
-            </span>
-            {FORMAT_FILTERS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={format === item}
-                onClick={() => setFormat(item)}
-                className={cn(
-                  "rounded-full border px-3 py-1 font-medium transition-colors",
-                  format === item
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border bg-background text-foreground/80 hover:bg-muted"
-                )}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 font-semibold text-foreground/75">
-              Category:
-            </span>
-            {CATEGORY_FILTERS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={category === item}
-                onClick={() => setCategory(item)}
-                className={cn(
-                  "rounded-full border px-3 py-1 font-medium transition-colors",
-                  category === item
-                    ? "border-[var(--auvynt-green-ink)] bg-accent text-accent-foreground"
-                    : "border-border bg-background text-foreground/80 hover:bg-muted"
-                )}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 font-semibold text-foreground/75">
-              Access:
-            </span>
-            {PRICE_FILTERS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={price === item}
-                onClick={() => setPrice(item)}
-                className={cn(
-                  "rounded-full border px-3 py-1 font-medium transition-colors",
-                  price === item
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border bg-background text-foreground/80 hover:bg-muted"
-                )}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="mr-1 font-semibold text-foreground/75">Type:</span>
+          {TYPE_FILTERS.map((item) => (
+            <button key={item} type="button" aria-pressed={type === item} onClick={() => setType(item)} className={cn("rounded-full border px-3 py-1 font-medium transition-colors", type === item ? "border-foreground bg-foreground text-background" : "border-border bg-background text-foreground/80 hover:bg-muted")}>{item}</button>
+          ))}
         </div>
       </search>
 
@@ -241,13 +158,13 @@ function ExploreContent() {
                     href={`/events/${ev.slug}`}
                     className="relative aspect-video w-full overflow-hidden bg-[#0d0f0d]"
                   >
-                    <Image
+                    {ev.coverImage && <Image
                       src={ev.coverImage}
                       alt={ev.title}
                       fill
                       sizes="(max-width: 768px) 95vw, (max-width: 1200px) 45vw, 24vw"
                       className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
+                    />}
                     <div className="absolute top-3 left-3 flex items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0a0b0a]/85 px-2.5 py-0.5 text-[11px] font-medium text-white">
                         <span
@@ -261,18 +178,12 @@ function ExploreContent() {
                         />
                         {ev.badgeLabel}
                       </span>
-                      <span className="rounded-full border border-white/20 bg-[#0a0b0a]/85 px-2.5 py-0.5 text-[11px] font-medium text-white">
-                        {ev.priceLabel}
-                      </span>
                     </div>
                   </Link>
 
                   <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                     <div>
-                      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                        <span>{ev.format}</span>
-                        <span>{ev.attendingLabel}</span>
-                      </div>
+                      <div className="text-xs text-muted-foreground">{ev.category}</div>
                       <h2 className="mt-1.5 text-lg font-semibold tracking-tight text-foreground">
                         <Link
                           href={`/events/${ev.slug}`}
@@ -293,14 +204,12 @@ function ExploreContent() {
                           {ev.dateLabel} • {ev.timeLabel}
                         </span>
                       </p>
-                      <p className="flex items-center gap-2 truncate">
+                      {ev.location && <p className="flex items-center gap-2 truncate">
                         <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{ev.location}</span>
-                      </p>
+                      </p>}
                       <div className="flex items-center justify-between pt-1">
-                        <span className="font-medium text-foreground">
-                          {ev.organizer}
-                        </span>
+                        {ev.organizer && <span className="font-medium text-foreground">{ev.organizer}</span>}
                         <Link
                           href={`/events/${ev.slug}`}
                           className={cn(

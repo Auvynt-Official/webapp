@@ -26,9 +26,9 @@ export function SearchDialog() {
       e.status === "published" &&
       (!q ||
         e.title.toLowerCase().includes(q) ||
-        e.organizer.toLowerCase().includes(q) ||
+        (e.organizer?.toLowerCase().includes(q) ?? false) ||
         e.category.toLowerCase().includes(q) ||
-        e.format.toLowerCase().includes(q))
+        (e.format?.toLowerCase().includes(q) ?? false))
   );
 
   const matchedRooms = rooms.filter(

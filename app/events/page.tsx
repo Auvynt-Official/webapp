@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, CheckCircle2, MapPin, Plus, Users } from "lucide-react";
+import { Calendar, CheckCircle2, MapPin, Plus } from "lucide-react";
 import { cn } from "cn";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
 import { PageTransition } from "@/components/auvynt/page-transition";
@@ -39,13 +39,13 @@ export default function EventsPage() {
           </p>
         </div>
 
-        <Button
+        {user && <Button
           render={<Link href="/events/create" />}
           className="h-10 rounded-full bg-foreground px-5 text-sm font-medium text-background shadow-none hover:bg-foreground/85"
         >
           <Plus className="size-4" aria-hidden="true" />
           Create Event
-        </Button>
+        </Button>}
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="mt-8">
@@ -53,16 +53,16 @@ export default function EventsPage() {
           <TabsTrigger value="all" className="rounded-full px-4 text-xs">
             Upcoming ({publicEvents.length})
           </TabsTrigger>
-          <TabsTrigger value="rsvps" className="rounded-full px-4 text-xs">
+          {user && <TabsTrigger value="rsvps" className="rounded-full px-4 text-xs">
             My RSVPs ({myRegistrations.length})
-          </TabsTrigger>
-          <TabsTrigger value="organizer" className="rounded-full px-4 text-xs">
+          </TabsTrigger>}
+          {user && <TabsTrigger value="organizer" className="rounded-full px-4 text-xs">
             Organizer Studio ({myHosted.length})
-          </TabsTrigger>
+          </TabsTrigger>}
         </TabsList>
 
         <TabsContent value="all" className="mt-6">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {publicEvents.length === 0 ? <div className="rounded-2xl border border-dashed border-border p-12 text-center"><p className="text-base font-medium">No public experiences</p><p className="mt-1 text-sm text-muted-foreground">Published experiences will appear here.</p></div> : <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {publicEvents.map((ev) => {
               const registered = registeredEventIds.includes(ev.id);
               return (
@@ -74,22 +74,17 @@ export default function EventsPage() {
                     href={`/events/${ev.slug}`}
                     className="relative aspect-video w-full overflow-hidden bg-[#0d0f0d]"
                   >
-                    <Image
+                    {ev.coverImage && <Image
                       src={ev.coverImage}
                       alt={ev.title}
                       fill
                       sizes="(max-width: 768px) 95vw, 30vw"
                       className="object-cover"
-                    />
+                    />}
                   </Link>
                   <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                     <div>
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">
-                          {ev.format}
-                        </span>
-                        <span>{ev.priceLabel}</span>
-                      </div>
+                      <span className="text-xs font-medium text-muted-foreground">{ev.category}</span>
                       <h2 className="mt-1.5 text-lg font-semibold tracking-tight">
                         <Link
                           href={`/events/${ev.slug}`}
@@ -108,15 +103,11 @@ export default function EventsPage() {
                         <Calendar className="size-3.5" aria-hidden="true" />
                         {ev.dateLabel} • {ev.timeLabel}
                       </p>
-                      <p className="flex items-center gap-2 truncate">
+                      {ev.location && <p className="flex items-center gap-2 truncate">
                         <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{ev.location}</span>
-                      </p>
+                      </p>}
                       <div className="flex items-center justify-between pt-2">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Users className="size-3.5" aria-hidden="true" />
-                          {ev.attendingLabel}
-                        </span>
                         <Button
                           variant={registered ? "secondary" : "outline"}
                           size="sm"
@@ -135,22 +126,22 @@ export default function EventsPage() {
                 </article>
               );
             })}
-          </div>
+          </div>}
         </TabsContent>
 
-        <TabsContent value="rsvps" className="mt-6">
+        {user && <TabsContent value="rsvps" className="mt-6">
           {myRegistrations.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border p-12 text-center">
               <p className="text-base font-medium">No active RSVPs yet</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 Explore public events and confirm your spot in one click.
               </p>
-              <Button
+              {user && <Button
                 render={<Link href="/explore" />}
                 className="mt-5 rounded-full bg-foreground text-background"
               >
                 Browse Events
-              </Button>
+              </Button>}
             </div>
           ) : (
             <div className="space-y-3">
@@ -192,9 +183,9 @@ export default function EventsPage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </TabsContent>}
 
-        <TabsContent value="organizer" className="mt-6">
+        {user && <TabsContent value="organizer" className="mt-6">
           {myHosted.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border p-12 text-center">
               <p className="text-base font-medium">
@@ -224,7 +215,6 @@ export default function EventsPage() {
                     </span>
                     <h2 className="text-lg font-semibold">{ev.title}</h2>
                     <p className="text-xs text-muted-foreground">
-                      {ev.attendingCount} / {ev.capacity} registered •{" "}
                       {ev.dateLabel}
                     </p>
                   </div>
@@ -251,7 +241,7 @@ export default function EventsPage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </TabsContent>}
       </Tabs>
     </PageTransition>
   );

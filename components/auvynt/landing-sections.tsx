@@ -1,15 +1,14 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
   Calendar,
-  Eye,
   Gamepad2,
   Gift,
   Maximize2,
@@ -17,10 +16,8 @@ import {
   Mic,
   Monitor,
   Mouse,
-  Pause,
   Play,
   Rocket,
-  Send,
   Users,
   Video,
   Zap,
@@ -56,9 +53,9 @@ const PILLARS = [
     icon: Gift,
   },
   {
-    title: "Special Moments",
-    description: "Celebrate meetings, debates and more",
-    href: "/explore?category=Special",
+    title: "Meetings & Debates",
+    description: "Explore public meetings and debates",
+    href: "/explore",
     icon: Rocket,
   },
   {
@@ -74,19 +71,16 @@ const ECINEMA_MODES = [
     id: "watch",
     label: "Watch Together",
     icon: Play,
-    status: "Playback synced • 00:30:40",
   },
   {
     id: "chat",
     label: "Chat in Real Time",
     icon: MessageSquare,
-    status: "Room chat active • 4 participants",
   },
   {
     id: "host",
     label: "Host from Your Device",
     icon: Monitor,
-    status: "Authorized local presentation ready",
   },
 ] as const;
 
@@ -109,15 +103,6 @@ export function LandingPageClient() {
   // eCinema Interactive Tablet Preview State
   const [activeCinemaMode, setActiveCinemaMode] =
     useState<(typeof ECINEMA_MODES)[number]["id"]>("watch");
-  const [previewPlaying, setPreviewPlaying] = useState(true);
-  const [previewChat, setPreviewChat] = useState([
-    { id: "c1", user: "ST", text: "This is insane! 🔥" },
-    { id: "c2", user: "DB", text: "W movie!" },
-    { id: "c3", user: "ER", text: "Goated fr" },
-    { id: "c4", user: "JV", text: "Let's gooo!" },
-  ]);
-  const [chatDraft, setChatDraft] = useState("");
-  const chatInputId = useId();
 
   // GSAP hero entrance & tactile pointer response (respects prefers-reduced-motion)
   useEffect(() => {
@@ -434,17 +419,6 @@ export function LandingPageClient() {
     };
   }, [featuredEvents.length]);
 
-  const handleSendPreviewChat = (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = chatDraft.trim();
-    if (!clean) return;
-    setPreviewChat((prev) => [
-      ...prev.slice(-4),
-      { id: `c-${Date.now()}`, user: "YOU", text: clean },
-    ]);
-    setChatDraft("");
-  };
-
   return (
     <>
       {/* 1. HERO SECTION */}
@@ -660,14 +634,14 @@ export function LandingPageClient() {
                       href={`/events/${ev.slug}`}
                       className="relative flex h-full w-full flex-col justify-end p-4"
                     >
-                      <Image
+                      {ev.coverImage && <Image
                         src={ev.coverImage}
                         alt={ev.title}
                         fill
                         sizes="(max-width: 640px) 84vw, (max-width: 1280px) 36vw, 22vw"
                         loading="lazy"
                         className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                      />
+                      />}
                       {/* Functional bottom contrast scrim for readable text */}
                       <div
                         className="pointer-events-none absolute inset-0 bg-[#0a0b0a]/35"
@@ -706,24 +680,6 @@ export function LandingPageClient() {
                           </span>
                         </p>
 
-                        <div className="mt-0.5 flex items-center gap-2">
-                          <span
-                            className="flex -space-x-1.5"
-                            aria-hidden="true"
-                          >
-                            {["A", "M", "K"].map((letter, aIdx) => (
-                              <span
-                                key={aIdx}
-                                className="inline-flex size-5 items-center justify-center rounded-full border border-[#0a0b0a] bg-white/20 text-[9px] font-semibold text-white"
-                              >
-                                {letter}
-                              </span>
-                            ))}
-                          </span>
-                          <span className="text-[11px] font-medium text-white/80">
-                            {ev.attendingLabel}
-                          </span>
-                        </div>
                       </div>
                     </Link>
                   </article>
@@ -865,42 +821,12 @@ export function LandingPageClient() {
                     {/* Top Status Strip */}
                     <div className="relative z-10 flex items-center justify-between p-3">
                       <span className="rounded-full bg-[#0a0b0a]/75 px-2.5 py-1 text-[10px] font-medium text-white/90">
-                        {
-                          ECINEMA_MODES.find((m) => m.id === activeCinemaMode)
-                            ?.status
-                        }
+                        {ECINEMA_MODES.find((mode) => mode.id === activeCinemaMode)?.label}
                       </span>
-                      <div className="flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#0a0b0a]/75 px-2.5 py-1 text-[11px] font-medium text-white">
-                          <Eye className="size-3" aria-hidden="true" />
-                          24.8K
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#e03131] px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white uppercase">
-                          <span
-                            className="size-1.5 rounded-full bg-white"
-                            aria-hidden="true"
-                          />
-                          LIVE
-                        </span>
-                      </div>
                     </div>
 
                     {/* Bottom Control Dock */}
                     <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-2 bg-[#0a0b0a]/80 px-3 py-2.5">
-                      <button
-                        type="button"
-                        aria-label={
-                          previewPlaying ? "Pause playback" : "Resume playback"
-                        }
-                        onClick={() => setPreviewPlaying((p) => !p)}
-                        className="flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"
-                      >
-                        {previewPlaying ? (
-                          <Pause className="size-3.5" aria-hidden="true" />
-                        ) : (
-                          <Play className="size-3.5" aria-hidden="true" />
-                        )}
-                      </button>
                       {[
                         { icon: Mic, label: "Microphone (later phase)" },
                         { icon: Video, label: "Camera (later phase)" },
@@ -934,55 +860,8 @@ export function LandingPageClient() {
                           Synced
                         </span>
                       </div>
-                      <ul className="space-y-2">
-                        <AnimatePresence initial={false}>
-                          {previewChat.map((msg) => (
-                            <motion.li
-                              key={msg.id}
-                              initial={{ opacity: 0, y: 6 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="flex items-center gap-2 text-xs"
-                            >
-                              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-[10px] font-semibold text-white">
-                                {msg.user}
-                              </span>
-                              <span className="rounded-lg bg-white/8 px-2.5 py-1.5 text-white/90">
-                                {msg.text}
-                              </span>
-                            </motion.li>
-                          ))}
-                        </AnimatePresence>
-                      </ul>
+                      <p className="py-4 text-center text-xs text-white/50">Room chat appears after members join.</p>
                     </div>
-
-                    <form
-                      onSubmit={handleSendPreviewChat}
-                      className="mt-3 flex items-center gap-1.5 border-t border-white/10 pt-2.5"
-                    >
-                      <label htmlFor={chatInputId} className="visually-hidden">
-                        Send a preview chat message
-                      </label>
-                      <input
-                        id={chatInputId}
-                        type="text"
-                        value={chatDraft}
-                        onChange={(e) => setChatDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.nativeEvent.isComposing) return;
-                        }}
-                        placeholder="Send message..."
-                        className="h-8 min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-3 text-xs text-white placeholder:text-white/45 focus:border-[#63dc38]"
-                      />
-                      <button
-                        type="submit"
-                        aria-label="Send message"
-                        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white hover:bg-[#63dc38] hover:text-[#0a0b0a]"
-                      >
-                        <Send className="size-3.5" aria-hidden="true" />
-                      </button>
-                    </form>
                   </div>
                 </div>
               </div>

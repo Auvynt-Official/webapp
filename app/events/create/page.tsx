@@ -3,31 +3,35 @@
 import React, { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays } from "lucide-react";
 import { useAuvynt } from "@/components/auvynt/auvynt-provider";
 import { PageTransition } from "@/components/auvynt/page-transition";
-import { EventCategory, EventFormat } from "@/lib/auvynt-data";
+import { EventCategory } from "@/lib/auvynt-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useApiStore } from "@/lib/api/store";
 
 export default function CreateEventPage() {
   const router = useRouter();
-  const { user, createEvent, openAuthModal } = useAuvynt();
+  const { user, openAuthModal } = useAuvynt();
+  const sessionReady = useApiStore((store) => store.ready);
+  const createExperience = useApiStore((store) => store.createExperience);
+  const publishExperience = useApiStore((store) => store.publishExperience);
 
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
   const [description, setDescription] = useState("");
-  const [format, setFormat] = useState<EventFormat>("Online");
-  const [category, setCategory] = useState<EventCategory>("Special");
-  const [dateLabel, setDateLabel] = useState("Sat, Dec 27");
-  const [timeLabel, setTimeLabel] = useState("7:00 PM");
+  const [category, setCategory] = useState<EventCategory>("EVENT");
+  const [dateLabel, setDateLabel] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [timeLabel, setTimeLabel] = useState("");
+  const [endTime, setEndTime] = useState("");
   const [location, setLocation] = useState("");
-  const [capacity, setCapacity] = useState("150");
-  const [isFree, setIsFree] = useState(true);
-  const [price, setPrice] = useState("20");
+  const [capacity, setCapacity] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const titleId = useId();
   const subtitleId = useId();
@@ -37,51 +41,71 @@ export default function CreateEventPage() {
   const timeId = useId();
   const capacityId = useId();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  if (!sessionReady) {
+    return (
+      <PageTransition className="auvynt-container py-16 lg:py-20">
+        <p role="status" className="text-center text-sm text-muted-foreground">Checking your session…</p>
+      </PageTransition>
+    );
+  }
+
+  if (!user) {
+    return (
+      <PageTransition className="auvynt-container py-16 lg:py-20">
+        <div className="mx-auto max-w-lg rounded-3xl border border-border bg-background px-6 py-10 text-center sm:px-10">
+          <span className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-foreground text-background">
+            <CalendarDays className="size-5" aria-hidden="true" />
+          </span>
+          <h1 className="mt-5 text-2xl font-semibold tracking-tight">Sign in to host an event</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Create an Auvynt account or sign in to publish and manage your experiences.</p>
+          <Button onClick={() => openAuthModal("signin")} className="mt-6 rounded-full bg-foreground text-background">
+            Sign in to continue <ArrowRight className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
+      </PageTransition>
+    );
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
       openAuthModal("signin");
       return;
     }
-    if (!title.trim() || !location.trim()) {
-      setError("Please provide an event title and location or join link.");
+    if (!title.trim()) {
+      setError("Enter an experience title.");
+      return;
+    }
+    if (!dateLabel || !timeLabel || !endDate || !endTime) {
+      setError("Choose a start date, start time, end date, and end time.");
       return;
     }
 
-    const coverByCat: Record<EventCategory, string> = {
-      Live: "/images/event-afterglow.jpg",
-      Music: "/images/event-afterglow.jpg",
-      eCinema: "/images/event-cinema.jpg",
-      Special: "/images/event-holiday.jpg",
-      Design: "/images/event-holiday.jpg",
-      Debates: "/images/event-cinema.jpg",
-    };
+    setSubmitting(true);
+    setError("");
+    try {
+      const slug = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const created = await createExperience({
+        title: title.trim(), slug,
+        description: description.trim() || subtitle.trim() || title.trim(),
+        type: category,
+        visibility: "PUBLIC",
+        startsAt: new Date(`${dateLabel}T${timeLabel}`).toISOString(),
+        endsAt: new Date(`${endDate}T${endTime}`).toISOString(),
+        location: location.trim(),
+        ...(capacity.trim() ? { capacity: Number(capacity) } : {}),
+      });
+      await publishExperience(created.id);
+      router.push(`/events/${created.slug}`);
+      return;
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not create this experience.");
+      return;
+    } finally {
+      setSubmitting(false);
+    }
 
-    const created = createEvent({
-      title: title.trim(),
-      subtitle:
-        subtitle.trim() || "Hosted on Auvynt — discover and join together.",
-      description:
-        description.trim() ||
-        "Join this curated Auvynt experience with instant RSVP confirmation and reminders.",
-      category,
-      badgeLabel: category === "eCinema" ? "eCinema" : category === "Live" ? "Live" : "Special",
-      badgeTone: category === "Live" || category === "Special" ? "green" : "neutral",
-      format,
-      dateLabel,
-      timeLabel,
-      isoDate: "2026-12-27",
-      location: location.trim(),
-      joinUrl: format === "eCinema" ? "/ecinema" : undefined,
-      organizer: user.name,
-      organizerHandle: user.handle,
-      capacity: Math.max(1, Number.parseInt(capacity, 10) || 100),
-      isFree,
-      priceLabel: isFree ? "Free" : `$${price || "20"}`,
-      coverImage: coverByCat[category],
-    });
 
-    router.push(`/events/${created.slug}`);
   };
 
   return (
@@ -98,8 +122,7 @@ export default function CreateEventPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Host an Event</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Publish an online gathering, in-person experience, or Special Moment
-            for the Auvynt community.
+            Create and publish an event, meeting, or debate for the Auvynt community.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
@@ -142,38 +165,13 @@ export default function CreateEventPage() {
             </div>
 
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Event format</legend>
-              <div className="flex flex-wrap gap-2">
-                {(["Online", "In-Person", "eCinema", "Hybrid"] as EventFormat[]).map(
-                  (fmt) => (
-                    <button
-                      key={fmt}
-                      type="button"
-                      aria-pressed={format === fmt}
-                      onClick={() => setFormat(fmt)}
-                      className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
-                        format === fmt
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border bg-background hover:bg-muted"
-                      }`}
-                    >
-                      {fmt}
-                    </button>
-                  )
-                )}
-              </div>
-            </fieldset>
-
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Category</legend>
+              <legend className="text-sm font-medium">Experience type</legend>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
-                    "Live",
-                    "eCinema",
-                    "Special",
-                    "Music",
-                    "Debates",
+                    "EVENT",
+                    "MEETING",
+                    "DEBATE",
                   ] as EventCategory[]
                 ).map((cat) => (
                   <button
@@ -198,6 +196,7 @@ export default function CreateEventPage() {
                 <Label htmlFor={dateId}>Date</Label>
                 <Input
                   id={dateId}
+                  type="date"
                   value={dateLabel}
                   onChange={(e) => setDateLabel(e.target.value)}
                   className="h-11 rounded-xl shadow-none"
@@ -207,26 +206,28 @@ export default function CreateEventPage() {
                 <Label htmlFor={timeId}>Start time</Label>
                 <Input
                   id={timeId}
+                  type="time"
                   value={timeLabel}
                   onChange={(e) => setTimeLabel(e.target.value)}
                   className="h-11 rounded-xl shadow-none"
                 />
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`${timeId}-end`}>End time</Label>
+                <Input id={`${timeId}-end`} type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="h-11 rounded-xl shadow-none" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`${dateId}-end`}>End date</Label>
+                <Input id={`${dateId}-end`} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-11 rounded-xl shadow-none" />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor={locationId}>
-                  {format === "In-Person" ? "Venue address *" : "Join destination *"}
-                </Label>
+                <Label htmlFor={locationId}>Location (optional)</Label>
                 <Input
                   id={locationId}
-                  required
-                  placeholder={
-                    format === "In-Person"
-                      ? "e.g., Soho Loft, London"
-                      : "e.g., Auvynt Live Stage"
-                  }
+                  placeholder="Add a venue or location"
                   value={location}
                   onChange={(e) => {
                     setLocation(e.target.value);
@@ -248,30 +249,6 @@ export default function CreateEventPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-[var(--auvynt-surface)] p-4">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  checked={isFree}
-                  onChange={(e) => setIsFree(e.target.checked)}
-                  className="size-4 accent-[#399e17]"
-                />
-                Free registration
-              </label>
-              {!isFree && (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Ticket ($):</span>
-                  <Input
-                    aria-label="Ticket price in USD"
-                    inputMode="numeric"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    className="h-9 w-24 rounded-lg bg-background shadow-none"
-                  />
-                </div>
-              )}
-            </div>
-
             {error && (
               <p role="alert" className="text-sm font-medium text-destructive">
                 {error}
@@ -280,9 +257,10 @@ export default function CreateEventPage() {
 
             <Button
               type="submit"
+              disabled={submitting}
               className="h-11 rounded-full bg-foreground px-7 text-sm font-medium text-background shadow-none hover:bg-foreground/90"
             >
-              Publish Event
+              {submitting ? "Publishing…" : "Publish Event"}
             </Button>
           </form>
         </div>
@@ -295,7 +273,7 @@ export default function CreateEventPage() {
           <div className="rounded-2xl border border-border bg-[var(--auvynt-surface)] p-6">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium">
               <span className="auvynt-status-dot size-1.5 rounded-full bg-[#63dc38]" aria-hidden="true" />
-              {category} • {format}
+              {category}
             </span>
             <h2 className="mt-4 text-xl font-bold tracking-tight">
               {title || "Your Event Title"}
@@ -310,9 +288,7 @@ export default function CreateEventPage() {
               </p>
               <p>{location || "Venue or online join destination"}</p>
               <p className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                <CheckCircle2 className="size-3.5 text-[#399e17]" aria-hidden="true" />
-                {isFree ? "Free Entry" : `$${price || "20"} Admission`} • Cap{" "}
-                {capacity || "100"}
+                {capacity ? `Capacity ${capacity}` : "Capacity not specified"}
               </p>
             </div>
           </div>
